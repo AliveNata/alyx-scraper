@@ -1094,7 +1094,7 @@ class RedditScraper(BaseScraper):
             }
             if is_subreddit:
                 params['subreddit'] = location.strip()
-            resp = self.session.get(self._API, params=params, headers=self._HEADERS, timeout=20)
+            resp = self.session.get(self._API, params=params, headers=self._HEADERS, timeout=45)
             if resp.status_code != 200:
                 self.update_status(f"[Reddit] HTTP {resp.status_code}")
                 return []
