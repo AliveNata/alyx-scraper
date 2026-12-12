@@ -1192,8 +1192,9 @@ class ThreadsScraper(BaseScraper):
             url = f"{self._BASE}/api/graphql"
             flags = {f: True for f in self._FLAGS_ON}
             flags.update({f: False for f in self._FLAGS_OFF})
+            from curl_cffi import requests as cffi_requests
             search_url = f"{self._BASE}/search?q={quote_plus(keyword)}&serp_type=default"
-            resp = self.session.get(
+            resp = cffi_requests.get(
                 search_url,
                 headers=self._headers(),
                 timeout=20,
