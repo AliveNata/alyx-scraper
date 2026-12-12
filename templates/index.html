@@ -35,13 +35,14 @@
       if(!items||!items.length) return;
       var track = document.getElementById('tickerTrack');
       var html = '';
-      function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+      function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+      function safeUrl(u){try{var x=new URL(String(u||''),location.origin);return (x.protocol==='http:'||x.protocol==='https:')?x.href:'#';}catch(e){return '#';}}
       for(var rep=0;rep<2;rep++){
         items.forEach(function(it){
           var inner = '<i class="bi bi-newspaper"></i> ' + esc(it.title) +
             (it.source ? '<span class="ticker-src"> / ' + esc(it.source) + '</span>' : '');
           if(it.url){
-            html += '<a class="ticker-item ticker-link" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a><span class="ticker-sep">|</span>';
+            html += '<a class="ticker-item ticker-link" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a><span class="ticker-sep">|</span>';
           } else {
             html += '<span class="ticker-item">' + inner + '</span><span class="ticker-sep">|</span>';
           }

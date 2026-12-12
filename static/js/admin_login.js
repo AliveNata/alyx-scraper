@@ -31,8 +31,8 @@ async function sendForgotPassword(){
     if(j.ok){
       if(titleEl) titleEl.textContent = lang === 'id' ? 'Email Terkirim!' : 'Email Sent!';
       msgEl.textContent = lang === 'id'
-        ? `Link reset password telah dikirim ke ${j.recipient}`
-        : `Password reset link has been sent to ${j.recipient}`;
+        ? 'Link reset password telah dikirim ke email admin.'
+        : 'A password reset link has been sent to the admin email.';
       toast.style.borderColor = 'rgba(34,197,94,.4)';
     } else {
       if(titleEl) titleEl.textContent = lang === 'id' ? 'Gagal Mengirim' : 'Failed to Send';

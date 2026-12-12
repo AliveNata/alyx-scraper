@@ -102,7 +102,9 @@ function updateKeywordsStat(){
   document.getElementById('statKeywords').textContent=v?v.split(',').filter(k=>k.trim()).length:0;
 }
 
-function esc(s){return s!=null?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''}
+// Escapes quotes too: values are interpolated into attributes (title="...", href="...").
+function esc(s){return s!=null?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'):''}
+function safeUrl(u){try{const x=new URL(String(u||''),location.origin);return (x.protocol==='http:'||x.protocol==='https:')?x.href:'#';}catch(e){return '#';}}
 
 function platCat(p){
   if(p==='Google News')return 'cat-n';
@@ -407,7 +409,7 @@ function renderPage(){
     const gi=start+i;
     const cat=platCat(r.platform);
     const title=esc((r.title||'').substring(0,75)+(r.title&&r.title.length>75?'...':''));
-    const link=r.url?'<a href="'+esc(r.url)+'" target="_blank" onclick="event.stopPropagation()" style="color:var(--accent)"><i class="bi bi-box-arrow-up-right"></i></a>':'';
+    const link=r.url?'<a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--accent)"><i class="bi bi-box-arrow-up-right"></i></a>':'';
     const cite='<button class="btn-cite" onclick="copyCiteRow('+gi+');event.stopPropagation()" title="'+esc(tr('cite_btn_title'))+'"><i class="bi bi-quote"></i></button>';
     return '<tr data-i="'+gi+'"><td style="color:var(--t3);font-size:.77rem">'+(gi+1)+'</td><td><span class="ptag '+cat+'">'+esc(r.platform)+'</span></td><td title="'+esc(r.content||r.title)+'">'+title+'</td><td><span style="font-size:.78rem;color:var(--t3)">'+esc(r.keyword)+'</span></td><td><span style="font-size:.78rem;color:var(--t3)">'+esc(r.date)+'</span></td><td style="white-space:nowrap">'+link+cite+'</td></tr>';
   }).join('');
@@ -452,7 +454,7 @@ function openDetail(i){
     (r.full_text?'<div class="d-row"><div class="d-lbl">'+(currentLang==='id'?'Teks Lengkap':'Full Text')+'</div><div class="d-val" style="color:var(--t2);max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.6">'+esc(r.full_text)+'</div></div>':'')+
     '<div class="d-row"><div class="d-lbl">Tanggal</div><div class="d-val">'+esc(r.date)+'</div></div>'+
     (r.source?'<div class="d-row"><div class="d-lbl">Sumber</div><div class="d-val">'+esc(r.source)+'</div></div>':'')+
-    (r.url?'<div class="d-row"><div class="d-lbl">URL</div><div class="d-val"><a href="'+esc(r.url)+'" target="_blank" style="color:var(--accent);word-break:break-all">'+esc(r.url)+'</a></div></div>':'');
+    (r.url?'<div class="d-row"><div class="d-lbl">URL</div><div class="d-val"><a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent);word-break:break-all">'+esc(r.url)+'</a></div></div>':'');
   openModal('detailModal');
 }
 
@@ -481,7 +483,7 @@ function renderImgs(imgs){
   document.getElementById('imgCount').textContent=imgs.length;
   if(!imgs.length){g.innerHTML='';em.style.display='';return}
   em.style.display='none';document.getElementById('imgStatus').style.display='none';
-  g.innerHTML=imgs.map(img=>'<div class="img-card" data-url="'+esc(img.url)+'" data-alt="'+esc(img.alt||'')+'"><img src="'+esc(img.url)+'" alt="'+esc(img.alt)+'" loading="lazy" onerror="this.parentElement.style.display=\'none\'"><div class="img-card-info">'+esc(img.alt||img.domain||'Image')+'</div></div>').join('');
+  g.innerHTML=imgs.map(img=>'<div class="img-card" data-url="'+esc(safeUrl(img.url))+'" data-alt="'+esc(img.alt||'')+'"><img src="'+esc(safeUrl(img.url))+'" alt="'+esc(img.alt)+'" loading="lazy" onerror="this.parentElement.style.display=\'none\'"><div class="img-card-info">'+esc(img.alt||img.domain||'Image')+'</div></div>').join('');
   g.querySelectorAll('.img-card').forEach(c=>c.addEventListener('click',()=>openImgModal(c.dataset.url,c.dataset.alt)));
 }
 

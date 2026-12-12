@@ -36,7 +36,9 @@ from database import (log_audit, get_audit_logs, get_usage_stats, get_top_keywor
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
 # ProxyFix lets request.remote_addr reflect the real client IP when behind nginx.
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+# x_host stays 0: nginx passes the client's X-Forwarded-Host through untouched.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
+PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', 'https://scraper.alyxlabs.tech').rstrip('/')
 
 # Per-IP rate limiter. ProxyFix resolves X-Forwarded-For into remote_addr before
 # flask-limiter reads it, so get_remote_address sees the real client IP.
@@ -802,6 +804,7 @@ def admin_reset_password_post():
 
 
 @app.route('/api/forgot-password', methods=['POST'])
+@limiter.limit("3 per hour")
 def api_forgot_password():
     """Send reset email. Called from admin_login.html JS."""
     # Rate-limit: max 1 request per IP per 60s (blunts email spam / token churn)
@@ -826,9 +829,8 @@ def api_forgot_password():
     cfg['reset_token'] = {'token': token, 'issued_at': time.time()}
     save_config(cfg)
 
-    # Build reset URL (detect host from request)
-    host = request.host_url.rstrip('/')
-    reset_url = f"{host}/admin/reset-password?token={token}"
+    # Never build this from the request: Host/X-Forwarded-Host are client-controlled.
+    reset_url = f"{PUBLIC_BASE_URL}/admin/reset-password?token={token}"
 
     try:
         subject = 'Reset Password - AlyxLabs Admin'
@@ -866,7 +868,7 @@ def api_forgot_password():
 </div>
 """
         _send_email_smtp(sender, app_pw, recipient, subject, body)
-        return jsonify({'ok': True, 'recipient': recipient})
+        return jsonify({'ok': True})
     except Exception:
         app.logger.exception('forgot-password email failed')
         cfg2 = load_config()
@@ -1434,12 +1436,18 @@ def api_admin_settings_post():
         return jsonify({'ok': False, 'error': 'Unauthorized'}), 401
     data = request.json or {}
     cfg = load_config()
+    # The GET handler sends secrets as '***'; a value that is only asterisks means "unchanged".
+    def _is_mask(v):
+        return bool(v) and set(str(v).strip()) <= {'*'}
     if 'email' in data:
         em = data['email']
+        new_pw = em.get('gmail_app_password', '')
+        if _is_mask(new_pw):
+            new_pw = cfg.get('email', {}).get('gmail_app_password', '')
         cfg['email'] = {
             'gmail_user':         em.get('gmail_user', '').strip(),
             'reset_recipient':    em.get('reset_recipient', 'alivenata@gmail.com').strip(),
-            'gmail_app_password': em.get('gmail_app_password', ''),
+            'gmail_app_password': new_pw,
             # smtp_host/smtp_port support non-Gmail SMTP (e.g. cPanel hosting).
             # Key names gmail_user/gmail_app_password kept for backwards compatibility.
             'smtp_host': em.get('smtp_host', 'smtp.gmail.com').strip() or 'smtp.gmail.com',
@@ -1449,7 +1457,7 @@ def api_admin_settings_post():
         ak = data['api_keys']
         cfg.setdefault('api_keys', {})
         for k in ('semantic_scholar', 'youtube', 'google_vision'):
-            if k in ak:
+            if k in ak and not _is_mask(ak[k]):
                 cfg['api_keys'][k] = ak[k].strip()
     if 'platforms_disabled' in data:
         cfg['platforms_disabled'] = [p for p in (data.get('platforms_disabled') or []) if p in SCRAPERS]

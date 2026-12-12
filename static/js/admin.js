@@ -43,7 +43,9 @@ async function savePlatforms(){
   btn.disabled=false; setTimeout(()=>msg.textContent='',3000);
 }
 
-function esc(s){ return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '' }
+// Escapes quotes too: values are interpolated into attributes (title="...", href="...").
+function esc(s){ return s!=null ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;') : '' }
+function safeUrl(u){ try { const x = new URL(String(u||''), location.origin); return (x.protocol==='http:'||x.protocol==='https:') ? x.href : '#'; } catch(e){ return '#'; } }
 
 // ── RSS Health Check ──
 async function runRssHealth(){
@@ -439,7 +441,7 @@ async function runDiag(){
           `<div style="padding:7px 0;border-bottom:1px solid var(--glass-b)">
             <div style="font-weight:600;font-size:.82rem;color:var(--t1)">${esc(s.title)}</div>
             <div style="font-size:.76rem;color:var(--t3);margin-top:2px">
-              <a href="${esc(s.url)}" target="_blank" style="color:var(--accent)">${esc((s.url||'').substring(0,60))}${(s.url||'').length>60?'...':''}</a>
+              <a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc((s.url||'').substring(0,60))}${(s.url||'').length>60?'...':''}</a>
             </div>
           </div>`
         ).join('');
