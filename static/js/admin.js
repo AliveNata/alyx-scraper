@@ -1,5 +1,20 @@
 /* window.ALL_PLATFORMS is injected inline by the template before this file loads */
 
+// Server rejects POSTs to /api/admin/* without this header (CSRF guard).
+(function () {
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url.startsWith('/api/admin/')) {
+      init = Object.assign({}, init);
+      const headers = new Headers(init.headers || {});
+      headers.set('X-Requested-With', 'XMLHttpRequest');
+      init.headers = headers;
+    }
+    return nativeFetch(input, init);
+  };
+})();
+
 let usageChart = null;
 let _logsAll = [], _logsPage = 1;
 const _logsPerPage = 50;

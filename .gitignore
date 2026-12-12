@@ -52,3 +52,13 @@ DEPLOY.md
 # ── Session files ───────────────────────────────────────
 *_session*
 *.session
+
+# ── Leftovers from the PythonAnywhere home dir (not part of the app) ──
+/README.txt
+/bashrc.txt
+/gitconfig.txt
+/vimrc.txt
+/profile.txt
+/pythonstartup.py
+/index.html
+/C*b64.txt

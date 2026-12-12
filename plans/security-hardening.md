@@ -12,6 +12,14 @@
 
 Source: Miruku audit (Desember 2026)
 
+## Status (13-Des-2026)
+
+- Putaran 1 SELESAI di repo lokal, dites di salinan VPS: S-1..S-10 semua dikerjakan (S-6 dan S-9 tidak jadi ditunda), plus `threads_lib.py` masuk repo, `curl_cffi` di requirements, file sisa PythonAnywhere masuk `.gitignore`.
+- CSP masih `Content-Security-Policy-Report-Only` di `app.py` (`_security_headers`).
+- Belum: user commit + deploy putaran 1. Di VPS, pindahkan `threads_lib.py` yang untracked keluar repo dulu sebelum `git pull`, lalu `chmod 600 config.json`.
+- Putaran 2 (setelah deploy): cek console CSP di `/`, `/docs`, `/admin`; kalau bersih ganti header jadi `Content-Security-Policy`. Tes simpan setting di admin (perlu login).
+- Temuan lain, belum dikerjakan: panel Instagram di admin (admin.js/admin.html) memanggil `/api/admin/*instagram*` yang sudah tidak ada di backend.
+
 ## Findings
 
 | ID | Severity | Area | File | Line |

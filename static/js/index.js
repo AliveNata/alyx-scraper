@@ -183,7 +183,7 @@ async function stopScraping(){
   if(!currentJob)return;
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
   setStatus(currentLang==='id'?'Menghentikan...':'Stopping...',true);
-  try{await fetch('/api/cancel/'+currentJob,{method:'POST'});}catch(e){}
+  try{await fetch('/api/cancel/'+currentJob,{method:'POST',headers:{'X-Cancel-Token':currentCancelToken}});}catch(e){}
   setTimeout(()=>{
     showProg(false);
     setScrapingState(false);
@@ -198,6 +198,7 @@ async function startScraping(){
   if(!kw){toast(currentLang==='id'?'Masukkan keywords!':'Enter keywords!','err');return}
   if(!pls.length){toast(currentLang==='id'?'Pilih minimal 1 platform!':'Select at least 1 platform!','err');return}
   const notifyEmail=(document.getElementById('notifyEmail')?.value||'').trim();
+  currentNotifyEmail=notifyEmail;
   const notifyWebhook=(document.getElementById('notifyWebhook')?.value||'').trim();
   const df=document.getElementById('dateFrom').value, dt=document.getElementById('dateTo').value;
   if(pls.some(p=>['GDELT','OpenAlex','Semantic Scholar'].includes(p)) && (!df||!dt)){
@@ -214,6 +215,7 @@ async function startScraping(){
     const d=await r.json();
     if(!d.ok){setStatus('Error: '+(d.error||''));showProg(false);document.getElementById('startBtn').disabled=false;toast('Error: '+(d.error||''),'err');return}
     currentJob=d.job_id;
+    currentCancelToken=d.cancel_token||'';
     setScrapingState(true);
     if(pollTimer)clearInterval(pollTimer);
     pollTimer=setInterval(poll,2000);poll();
@@ -228,6 +230,7 @@ function _showNotifyToast(result, addr){
   }
 }
 
+let currentNotifyEmail='', currentCancelToken='';
 async function poll(){
   if(!currentJob)return;
   try{
@@ -242,7 +245,7 @@ async function poll(){
       document.getElementById('statDuration').textContent=dur;
       toast((currentLang==='id'?'Selesai! ':'Done! ')+j.count+' hasil','ok');
       if(j.notify_result){
-        _showNotifyToast(j.notify_result, j.notify_email_addr);
+        _showNotifyToast(j.notify_result, currentNotifyEmail);
       }else if(document.getElementById('notifyEmail')?.value.trim()){
         // email still sending - poll a few more times
         let tries=0;
@@ -250,7 +253,7 @@ async function poll(){
           tries++;
           try{
             const rs=await fetch('/api/status/'+currentJob), jj=await rs.json();
-            if(jj.notify_result){clearInterval(waitEmail);_showNotifyToast(jj.notify_result,jj.notify_email_addr);}
+            if(jj.notify_result){clearInterval(waitEmail);_showNotifyToast(jj.notify_result,currentNotifyEmail);}
           }catch(e){}
           if(tries>=10)clearInterval(waitEmail);
         },2000);

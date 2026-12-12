@@ -28,6 +28,7 @@ except ImportError:
 import requests as _requests
 
 from scraper import UnifiedScraper, SCRAPERS
+from utils import is_safe_url
 from image_scraper_module import ImageScraper
 from database import (log_audit, get_audit_logs, get_usage_stats, get_top_keywords,
                        get_top_platforms, get_summary_stats,
@@ -61,6 +62,31 @@ def _csrf_ok():
     return bool(tok) and hmac.compare_digest(tok, request.form.get('_csrf', ''))
 
 app.jinja_env.globals['csrf_token'] = _csrf_token
+
+
+@app.before_request
+def _admin_api_xhr_guard():
+    # Cross-site forms cannot set custom headers, so this blocks CSRF on JSON admin endpoints.
+    if (request.method == 'POST' and request.path.startswith('/api/admin/')
+            and request.headers.get('X-Requested-With') != 'XMLHttpRequest'):
+        return jsonify({'ok': False, 'error': 'Forbidden'}), 403
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault('X-Frame-Options', 'DENY')
+    resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    resp.headers.setdefault('Content-Security-Policy-Report-Only', (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+        "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+        "img-src 'self' data: blob: https:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    ))
+    return resp
 # ─────────────────────────────────────────────────────────────────────────────
 
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.json')
@@ -140,28 +166,7 @@ def get_client_ip():
     return request.remote_addr or '127.0.0.1'
 
 
-def _is_safe_url(url: str) -> bool:
-    """Block URLs that could reach internal infrastructure (SSRF guard)."""
-    from urllib.parse import urlparse
-    try:
-        parsed = urlparse(url)
-        if parsed.scheme not in ('http', 'https'):
-            return False
-        host = parsed.hostname or ''
-        if not host:
-            return False
-        if host.lower() in ('localhost', '0.0.0.0'):
-            return False
-        try:
-            addr = ipaddress.ip_address(host)
-            if (addr.is_loopback or addr.is_private or
-                    addr.is_link_local or addr.is_reserved):
-                return False
-        except ValueError:
-            pass  # hostname, not an IP literal
-        return True
-    except Exception:
-        return False
+_is_safe_url = is_safe_url
 
 
 @app.errorhandler(413)
@@ -688,7 +693,6 @@ def _send_notification(notify_email, notify_webhook, results_count, keywords,
         with jobs_lock:
             if job_id in jobs:
                 jobs[job_id]['notify_result'] = 'sent' if email_ok else 'failed'
-                jobs[job_id]['notify_email_addr'] = notify_email
 
 
 # ─── Pages ───────────────────────────────────────────────────────────
@@ -832,7 +836,7 @@ def api_forgot_password():
 
     # Build reset URL (detect host from request)
     host = request.host_url.rstrip('/')
-    reset_url = f"{host}/alyx-control-panel/reset-password?token={token}"
+    reset_url = f"{host}/admin/reset-password?token={token}"
 
     try:
         subject = 'Reset Password - AlyxLabs Admin'
@@ -871,12 +875,12 @@ def api_forgot_password():
 """
         _send_email_smtp(sender, app_pw, recipient, subject, body)
         return jsonify({'ok': True, 'recipient': recipient})
-    except Exception as e:
-        # Clean up token if send fails
+    except Exception:
+        app.logger.exception('forgot-password email failed')
         cfg2 = load_config()
         cfg2.pop('reset_token', None)
         save_config(cfg2)
-        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+        return jsonify({'ok': False, 'error': 'Email gagal dikirim.'}), 500
 
 
 @app.route('/admin/logout')
@@ -933,6 +937,8 @@ def api_start():
             jobs[job_id]['notify_email']    = notify_email
             jobs[job_id]['notify_webhook']  = notify_webhook
             jobs[job_id]['notify_format']   = notify_format
+            cancel_token = secrets.token_urlsafe(24)
+            jobs[job_id]['cancel_token']    = cancel_token
 
         ip = get_client_ip()
         ua = request.headers.get('User-Agent', '')
@@ -944,15 +950,19 @@ def api_start():
         _job_semaphore.release()
         raise
 
-    return jsonify({'ok': True, 'job_id': job_id})
+    return jsonify({'ok': True, 'job_id': job_id, 'cancel_token': cancel_token})
 
 
 @app.route('/api/cancel/<job_id>', methods=['POST'])
 def api_cancel(job_id):
+    given = request.headers.get('X-Cancel-Token', '')
     with jobs_lock:
-        if job_id not in jobs:
+        rec = jobs.get(job_id)
+        if not rec:
             return jsonify({'ok': False, 'error': 'Job not found'}), 404
-        jobs[job_id]['cancelled'] = True
+        if not given or not hmac.compare_digest(given, rec.get('cancel_token', '')):
+            return jsonify({'ok': False, 'error': 'Forbidden'}), 403
+        rec['cancelled'] = True
     return jsonify({'ok': True})
 
 
@@ -968,7 +978,6 @@ def api_status(job_id):
             'message': rec['message'],
             'count': len(rec.get('results', [])),
             'notify_result': rec.get('notify_result'),
-            'notify_email_addr': rec.get('notify_email_addr', ''),
         })
 
 

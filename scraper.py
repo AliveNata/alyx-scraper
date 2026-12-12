@@ -10,6 +10,8 @@ from datetime import datetime
 from urllib.parse import quote_plus, quote, urljoin
 from concurrent.futures import ThreadPoolExecutor
 
+from utils import is_safe_url
+
 _CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
 
 
@@ -1324,13 +1326,26 @@ SCRAPERS = {
 FULLTEXT_PLATFORMS = {'Google News', 'News Sites', 'GDELT'}
 
 
+def _get_public(url, timeout, max_hops=5):
+    """GET that re-checks the SSRF guard on every redirect hop."""
+    for _ in range(max_hops + 1):
+        if not is_safe_url(url):
+            return None
+        resp = requests.get(url, headers={'User-Agent': BROWSER_UA},
+                            timeout=timeout, allow_redirects=False)
+        if resp.is_redirect and resp.headers.get('Location'):
+            url = urljoin(url, resp.headers['Location'])
+            continue
+        return resp
+    return None
+
+
 def fetch_full_text(url, timeout=12):
     if not url:
         return ''
     try:
-        resp = requests.get(url, headers={'User-Agent': BROWSER_UA},
-                            timeout=timeout, allow_redirects=True)
-        if resp.status_code != 200 or not resp.text:
+        resp = _get_public(url, timeout)
+        if resp is None or resp.status_code != 200 or not resp.text:
             return ''
         html = resp.text
         try:
