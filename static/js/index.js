@@ -27,7 +27,7 @@ id:{
   keywords_label:'Keywords (pisah koma)',keywords_ph:'contoh: teknologi, AI, startup',
   location_label:'Lokasi',location_ph:'Jakarta',location_optional:'(opsional)',location_hint:'Kosongkan = pencarian umum · pisah koma untuk multi-lokasi',start_btn:'Mulai Scraping',stop_btn:'Berhenti Scraping',
   save_search:'Simpan Pencarian',saved_searches:'Pencarian Tersimpan',save_name_label:'Nama Preset',save_name_ph:'cth: Bengkel Jakarta',save_btn:'Simpan',cancel_btn:'Batal',no_saved:'Belum ada preset.',load_btn:'Muat',
-  dl_all_platforms:'Semua platform',cite_btn_title:'Salin sitasi',cite_copied:'Sitasi disalin!',
+  dl_all_platforms:'Semua platform',cite_btn_title:'Salin sitasi',cite_copied:'Sitasi disalin!',d_title:'Judul',d_content:'Konten',d_date:'Tanggal',d_source:'Sumber',done_results:'Selesai: {n} hasil',
   notify_title:'Notifikasi saat selesai',notify_email_label:'Email penerima',notify_email_ph:'email@contoh.com',notify_webhook_label:'Webhook URL (opsional)',notify_webhook_ph:'https://hooks.slack.com/...',notify_hint:'Kirim ringkasan hasil via email atau webhook setelah scraping selesai.',
   platforms_label:'Pilih Platform',cat_news:'Berita',cat_forum:'Forum',cat_social:'Sosial',cat_ref:'Referensi',cat_journal:'Jurnal',cat_video:'Video',
   meta_title:'Catatan Koleksi',meta_cite:'Salin',meta_keyword:'Keyword',meta_source:'Sumber',meta_location:'Lokasi',meta_time:'Waktu koleksi',meta_total:'Total hasil',fulltext_label:'Ambil teks lengkap artikel',fulltext_hint:'(lebih lambat, sumber berita saja)',date_from_label:'Dari tanggal',date_to_label:'Sampai tanggal',date_optional:'(opsional)',date_hint:'Filter diterapkan ke semua hasil. Kosongkan untuk ambil semua tanggal.',analysis_title:'Analisis: Kata Terbanyak',timeline_title:'Distribusi Waktu',
@@ -46,7 +46,7 @@ en:{
   keywords_label:'Keywords (comma separated)',keywords_ph:'e.g.: technology, AI, startup',
   location_label:'Location',location_ph:'Jakarta',location_optional:'(optional)',location_hint:'Leave empty for general search · comma-separate for multi-location',start_btn:'Start Scraping',stop_btn:'Stop Scraping',
   save_search:'Save Search',saved_searches:'Saved Searches',save_name_label:'Preset Name',save_name_ph:'e.g.: Bengkel Jakarta',save_btn:'Save',cancel_btn:'Cancel',no_saved:'No saved presets.',load_btn:'Load',
-  dl_all_platforms:'All platforms',cite_btn_title:'Copy citation',cite_copied:'Citation copied!',
+  dl_all_platforms:'All platforms',cite_btn_title:'Copy citation',cite_copied:'Citation copied!',d_title:'Title',d_content:'Content',d_date:'Date',d_source:'Source',done_results:'Done: {n} results',
   notify_title:'Notify when done',notify_email_label:'Recipient email',notify_email_ph:'email@example.com',notify_webhook_label:'Webhook URL (optional)',notify_webhook_ph:'https://hooks.slack.com/...',notify_hint:'Send a summary via email or webhook when scraping finishes.',
   platforms_label:'Select Platforms',cat_news:'News',cat_forum:'Forums',cat_social:'Social',cat_ref:'Reference',cat_journal:'Journals',cat_video:'Video',
   meta_title:'Collection Record',meta_cite:'Copy',meta_keyword:'Keyword',meta_source:'Sources',meta_location:'Location',meta_time:'Collected at',meta_total:'Total results',fulltext_label:'Fetch full article text',fulltext_hint:'(slower, news sources only)',date_from_label:'From date',date_to_label:'To date',date_optional:'(optional)',date_hint:'Filter applied to all results. Leave empty to include all dates.',analysis_title:'Analysis: Top Terms',timeline_title:'Timeline',
@@ -231,7 +231,7 @@ function _showNotifyToast(result, addr){
   }
 }
 
-let currentNotifyEmail='', currentCancelToken='', stopRequested=false;
+let currentNotifyEmail='', currentCancelToken='', stopRequested=false, resultsJob=null;
 async function poll(){
   if(!currentJob)return;
   try{
@@ -244,7 +244,7 @@ async function poll(){
       setScrapingState(false);
       const dur=scrapeStart?((Date.now()-scrapeStart)/1000).toFixed(1)+'s':'-';
       document.getElementById('statDuration').textContent=dur;
-      toast((currentLang==='id'?'Selesai! ':'Done! ')+j.count+' hasil','ok');
+      toast(tr('done_results').replace('{n}',j.count),'ok');
       if(j.notify_result){
         _showNotifyToast(j.notify_result, currentNotifyEmail);
       }else if(document.getElementById('notifyEmail')?.value.trim()){
@@ -275,6 +275,7 @@ async function loadResults(){
   const r=await fetch('/api/results/'+currentJob),j=await r.json();
   if(!j.ok)return;
   allResults=j.results||[];
+  resultsJob=currentJob;
   allMeta=j.metadata||null;renderMeta(allMeta);renderAnalysis(allResults);renderTimeline(allResults);
   document.getElementById('statResults').textContent=allResults.length;
   filterPlatform='';rebuildFilterChips();filterResults();
@@ -448,11 +449,11 @@ function openDetail(i){
   document.getElementById('detailBody').innerHTML=
     '<div class="d-row"><div class="d-lbl">Platform</div><div class="d-val"><span class="ptag '+cat+'">'+esc(r.platform)+'</span></div></div>'+
     '<div class="d-row"><div class="d-lbl">Keyword</div><div class="d-val">'+esc(r.keyword)+'</div></div>'+
-    '<div class="d-row"><div class="d-lbl">Judul</div><div class="d-val" style="font-weight:600">'+esc(r.title)+'</div></div>'+
-    (r.content?'<div class="d-row"><div class="d-lbl">Konten</div><div class="d-val" style="color:var(--t2)">'+esc(r.content.substring(0,500))+(r.content.length>500?'...':'')+'</div></div>':'')+
+    '<div class="d-row"><div class="d-lbl">'+tr('d_title')+'</div><div class="d-val" style="font-weight:600">'+esc(r.title)+'</div></div>'+
+    (r.content?'<div class="d-row"><div class="d-lbl">'+tr('d_content')+'</div><div class="d-val" style="color:var(--t2)">'+esc(r.content.substring(0,500))+(r.content.length>500?'...':'')+'</div></div>':'')+
     (r.full_text?'<div class="d-row"><div class="d-lbl">'+(currentLang==='id'?'Teks Lengkap':'Full Text')+'</div><div class="d-val" style="color:var(--t2);max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.6">'+esc(r.full_text)+'</div></div>':'')+
-    '<div class="d-row"><div class="d-lbl">Tanggal</div><div class="d-val">'+esc(r.date)+'</div></div>'+
-    (r.source?'<div class="d-row"><div class="d-lbl">Sumber</div><div class="d-val">'+esc(r.source)+'</div></div>':'')+
+    '<div class="d-row"><div class="d-lbl">'+tr('d_date')+'</div><div class="d-val">'+esc(r.date)+'</div></div>'+
+    (r.source?'<div class="d-row"><div class="d-lbl">'+tr('d_source')+'</div><div class="d-val">'+esc(r.source)+'</div></div>':'')+
     (r.url?'<div class="d-row"><div class="d-lbl">URL</div><div class="d-val"><a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent);word-break:break-all">'+esc(r.url)+'</a></div></div>':'');
   openModal('detailModal');
 }
@@ -462,13 +463,14 @@ function clearResults(){
   render([]);rebuildFilterChips();setStatus(tr('status_ready'));
   document.getElementById('statResults').textContent='0';
   document.getElementById('statDuration').textContent='-';
-  currentJob=null;
+  currentJob=null;resultsJob=null;
 }
 
 function dl(f){
-  if(!currentJob||!allResults.length){toast(currentLang==='id'?'Belum ada data!':'No data!','err');return}
+  if(!resultsJob||!allResults.length){toast(currentLang==='id'?'Belum ada data!':'No data!','err');return}
   const plat=(document.getElementById('dlPlatform')?.value||'').trim();
-  window.location='/api/download/'+currentJob+'/'+f+(plat?'?platform='+encodeURIComponent(plat):'');
+  // The table may still show an earlier job while a new one runs: download what is shown.
+  window.location='/api/download/'+resultsJob+'/'+f+(plat?'?platform='+encodeURIComponent(plat):'');
 }
 
 function imgStatus(m,show=true){
@@ -528,45 +530,42 @@ function toggleCiteFormat(){
   if(btn)btn.textContent=citeFormat==='apa7'?'APA 7':'Mendikbud';
 }
 
+const _MONTHS={id:['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],
+  en:['January','February','March','April','May','June','July','August','September','October','November','December']};
+
+// Reads 'YYYY', 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM' by its parts, so no timezone can shift the day.
+function _citeParts(d){
+  const m=(d||'').trim().match(/^(\d{4})(?:-(\d{2})-(\d{2}))?/);
+  if(!m)return null;
+  return{y:m[1],mo:m[2]?+m[2]-1:null,day:m[3]?+m[3]:null};
+}
+
 function _parseCiteDate(d){
-  d=(d||'').trim();
-  const year=d.length>=4&&/^\d{4}/.test(d)?d.slice(0,4):'';
-  let full=d;
-  if(d.length>=10){
-    try{
-      const dt=new Date(d);
-      if(!isNaN(dt.getTime())){
-        const mAbbr=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const mAbbrID=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
-        const mID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-        const mEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-        if(citeFormat==='apa7'){
-          full=currentLang==='id'
-            ?(year+', '+mAbbrID[dt.getMonth()]+' '+dt.getDate())
-            :(year+', '+mAbbr[dt.getMonth()]+' '+dt.getDate());
-        }else{
-          full=currentLang==='id'
-            ?(dt.getDate()+' '+mID[dt.getMonth()]+' '+year)
-            :(dt.getDate()+' '+mEN[dt.getMonth()]+' '+year);
-        }
-      }
-    }catch(e){}
-  }
-  return{year,full};
+  const p=_citeParts(d);
+  if(!p)return{year:'',full:''};
+  if(p.mo===null)return{year:p.y,full:p.y};
+  const mn=_MONTHS[currentLang==='id'?'id':'en'][p.mo];
+  // APA 7: (2026, December 13) / (2026, 13 Desember). Mendikbud: 13 Desember 2026.
+  const full=citeFormat==='apa7'
+    ?(currentLang==='id'?p.y+', '+p.day+' '+mn:p.y+', '+mn+' '+p.day)
+    :(p.day+' '+mn+' '+p.y);
+  return{year:p.y,full};
 }
 
 function formatCite(r){
   const{year,full}=_parseCiteDate(r.date);
   const title=r.title||'';
-  const platform=r.platform||'';
+  const site=r.source||r.platform||'';
   const url=r.url||'';
   const dateStr=full||year||'n.d.';
   if(citeFormat==='apa7'){
-    return title+'. ('+dateStr+'). '+platform+'. '+url;
-  }else{
-    const acc=currentLang==='id'?'Diakses '+dateStr+', ':'Retrieved '+dateStr+', from ';
-    return '"'+title+'." '+platform+'. '+acc+url;
+    // No author on scraped items: APA puts the title in the author position.
+    return title+'. ('+dateStr+'). '+site+'. '+url;
   }
+  // Mendikbud: the access date is when the data was collected, not when it was published.
+  const acc=_citeParts((allMeta&&allMeta.collected_at)||new Date().toISOString());
+  const accStr=acc&&acc.mo!==null?acc.day+' '+_MONTHS[currentLang==='id'?'id':'en'][acc.mo]+' '+acc.y:'';
+  return '"'+title+'." '+site+', '+dateStr+'. '+(currentLang==='id'?'Diakses '+accStr+', dari ':'Retrieved '+accStr+', from ')+url;
 }
 
 function copyCiteRow(i){

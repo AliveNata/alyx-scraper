@@ -11,6 +11,7 @@ import json
 import os
 import hmac
 import secrets
+import hashlib
 import re
 import html as _html
 
@@ -278,7 +279,9 @@ def run_scraper_job(job_id, keywords, locations, platforms, ip, ua, full_text=Fa
             log_audit(
                 session_id=job_id, action='scrape',
                 keyword=kw, platform=','.join(platforms),
-                location=location_str, results_count=len(results),
+                # Per-keyword count; the job total on every row inflated "total results".
+                location=location_str,
+                results_count=sum(1 for r in results if r.get('keyword') == kw),
                 duration_seconds=round(duration, 2),
                 ip_address=ip, user_agent=ua
             )
@@ -353,6 +356,12 @@ def _meta_rows_safe(meta):
     return [(k, _cell_safe(' '.join(str(v).split()))) for k, v in _meta_rows(meta)]
 
 
+def _bib_url(u):
+    """BibTeX url fields are read verbatim (url/hyperref), so LaTeX escapes would end up
+    in the link. Percent-encode only what can break the entry itself."""
+    return _one_line(u).replace('\\', '%5C').replace('{', '%7B').replace('}', '%7D')
+
+
 def _one_line(v):
     """RIS is line-based: a newline inside a field would start a forged tag."""
     return ' '.join(str(v).split())
@@ -417,7 +426,7 @@ def _generate_export_bytes(results, meta, fmt):
             flds = [f'  title = {{{(r.get("title","")).translate(_ESC)}}}']
             if r.get('source'): flds.append(f'  author = {{{r["source"].translate(_ESC)}}}')
             if yr: flds.append(f'  year = {{{yr}}}')
-            if r.get('url'):    flds.append(f'  url = {{{r["url"].translate(_ESC)}}}')
+            if r.get('url'):    flds.append(f'  url = {{{_bib_url(r["url"])}}}')
             snip = (r.get('content') or r.get('full_text') or '')
             if snip: flds.append(f'  abstract = {{{(" ".join(snip.split())[:400]).translate(_ESC)}}}')
             flds.append('  note = {Scraped via AlyxLabs Scraper}')
@@ -706,7 +715,10 @@ def _send_notification(notify_email, notify_webhook, results_count, keywords,
                                  attachments=[(filename, file_bytes, mimetype)])
                 email_ok = True
             except Exception:
+                app.logger.exception('notify email failed')
                 email_ok = False
+        else:
+            email_ok = False  # SMTP not configured: say so instead of leaving the user waiting
     if notify_webhook and _is_safe_url(notify_webhook):
         try:
             import requests as _req_n
@@ -783,6 +795,7 @@ def admin_login_post():
         _clear_login_fails(ip)
         session.permanent = True
         session['admin_auth'] = True
+        session['pw_fp'] = _pw_fingerprint(cfg)
         return redirect(url_for('admin_dashboard'))
     _record_login_fail(ip)
     return render_template('admin_login.html', error='Password salah. Coba lagi.')
@@ -795,6 +808,22 @@ def admin_dashboard():
     return render_template('admin.html', all_platforms=list(SCRAPERS.keys()))
 
 
+def _token_ok(stored, token):
+    return hmac.compare_digest(str(stored.get('token', '')), str(token))
+
+
+def _pw_fingerprint(cfg=None):
+    """Changes whenever the admin password changes, so older sessions stop working."""
+    stored = (cfg or load_config()).get('admin_password', '') or os.environ.get('ADMIN_PASSWORD', '')
+    return hashlib.sha256(stored.encode()).hexdigest()[:16]
+
+
+@app.before_request
+def _expire_stale_admin_session():
+    if session.get('admin_auth') and session.get('pw_fp') != _pw_fingerprint():
+        session.clear()
+
+
 @app.route('/admin/reset-password')
 def admin_reset_password():
     token = request.args.get('token', '')
@@ -802,7 +831,7 @@ def admin_reset_password():
     cfg = load_config()
     stored = cfg.get('reset_token', {})
     valid = False
-    if token and stored.get('token') == token:
+    if token and _token_ok(stored, token):
         issued = stored.get('issued_at', 0)
         valid = (time.time() - issued) < 3600  # 1 hour
     return render_template('reset_password.html', token=token, valid=valid)
@@ -820,7 +849,7 @@ def admin_reset_password_post():
     # Validate token
     cfg = load_config()
     stored = cfg.get('reset_token', {})
-    if not (token and stored.get('token') == token and
+    if not (token and _token_ok(stored, token) and
             (time.time() - stored.get('issued_at', 0)) < 3600):
         return render_template('reset_password.html', token=token, valid=False,
                                error='Link reset tidak valid atau sudah kadaluarsa.')
@@ -1211,7 +1240,7 @@ def api_download(job_id, fmt):
             if year:
                 fields.append(f'  year = {{{year}}}')
             if r.get('url'):
-                fields.append(f'  url = {{{bib_safe(r["url"])}}}')
+                fields.append(f'  url = {{{_bib_url(r["url"])}}}')
             snippet = r.get('content') or r.get('full_text') or ''
             if snippet:
                 short = ' '.join(snippet.split())[:400]
@@ -1450,7 +1479,10 @@ def api_admin_stats():
         return jsonify({'ok': False, 'error': 'Unauthorized'}), 401
 
     period = request.args.get('period', 'daily')
-    days = int(request.args.get('days', 90))
+    try:
+        days = max(1, min(int(request.args.get('days', 90)), 3650))
+    except (TypeError, ValueError):
+        days = 90
 
     usage = get_usage_stats(period=period, days=days)
     keywords = get_top_keywords(days=days)
@@ -1537,7 +1569,9 @@ def api_admin_test_email():
         )
         return jsonify({'ok': True, 'recipient': recipient})
     except Exception as e:
-        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+        # SMTP errors can echo server banners and the login name; keep details in the log.
+        app.logger.exception('test email failed')
+        return jsonify({'ok': False, 'error': f'Email gagal dikirim ({type(e).__name__}). Cek log server.'}), 500
 
 
 @app.route('/api/admin/rss-health', methods=['POST'])
@@ -1615,7 +1649,9 @@ def api_admin_test_scraper():
             'sample': results[:3],
         })
     except Exception as e:
-        return jsonify({'ok': False, 'error': str(e), 'log': log_msgs}), 500
+        # Admin-only diagnostics tool: the message is the point, but cap its size.
+        app.logger.exception('test-scraper %s failed', platform)
+        return jsonify({'ok': False, 'error': str(e)[:300], 'log': log_msgs}), 500
 
 
 if __name__ == "__main__":

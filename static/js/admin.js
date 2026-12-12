@@ -108,7 +108,7 @@ async function loadStats(){
     if(document.getElementById('qiAvg'))    document.getElementById('qiAvg').textContent    = (s.avg_duration  || 0).toFixed(1);
 
     renderChart(j.usage || []);
-    computeComparisons(j.usage || []);
+    computeComparisons(j.usage || [], Number(days) || 90);
 
     const tp = j.top_platforms || [];
     document.getElementById('topPlatforms').innerHTML =
@@ -171,17 +171,29 @@ function renderChart(usage){
   });
 }
 
-function computeComparisons(usage){
-  if(!usage.length){ ['compWoW','compMoM','compQoQ','compYoY'].forEach(id => setComp(id, null)); return }
-  const total = usage.map(u => u.total_requests), n = total.length;
-  function calcChange(a, b){
-    const ca = a.reduce((x,y)=>x+y,0), cb = b.reduce((x,y)=>x+y,0);
-    return cb === 0 ? (ca > 0 ? 100 : 0) : (ca - cb) / cb * 100;
-  }
-  setComp('compWoW', n >= 14  ? calcChange(total.slice(-7),   total.slice(-14,-7))  : null);
-  setComp('compMoM', n >= 60  ? calcChange(total.slice(-30),  total.slice(-60,-30)) : null);
-  setComp('compQoQ', n >= 180 ? calcChange(total.slice(-90),  total.slice(-180,-90)): null);
-  setComp('compYoY', n >= 365 ? calcChange(total.slice(-182), total.slice(0,183))   : null);
+// Compares calendar windows ending today (WIB), e.g. last 7 days vs the 7 before.
+// The old version sliced the last N rows, but days without scrapes have no row.
+function computeComparisons(usage, days){
+  const ids = ['compWoW','compMoM','compQoQ','compYoY'];
+  const daily = usage.length && /^\d{4}-\d{2}-\d{2}$/.test(usage[0].period || '');
+  if(!daily){ ids.forEach(id => setComp(id, null)); return }
+  const byDay = {};
+  usage.forEach(u => { byDay[u.period] = u.total_requests || 0 });
+  const todayMs = Date.parse(new Date(Date.now() + 7*3600e3).toISOString().slice(0,10));
+  const sumRange = (from, to) => {   // days ago, inclusive from, exclusive to
+    let t = 0;
+    for(let i = from; i < to; i++) t += byDay[new Date(todayMs - i*864e5).toISOString().slice(0,10)] || 0;
+    return t;
+  };
+  const change = n => {
+    if(2*n > days) return null;        // not enough history fetched to compare
+    const cur = sumRange(0, n), prev = sumRange(n, 2*n);
+    return prev === 0 ? (cur > 0 ? 100 : 0) : (cur - prev) / prev * 100;
+  };
+  setComp('compWoW', change(7));
+  setComp('compMoM', change(30));
+  setComp('compQoQ', change(90));
+  setComp('compYoY', change(365));
 }
 
 function setComp(id, val){
@@ -205,8 +217,9 @@ async function loadLogs(){
     _logsAll = j.logs || [];
     _logsPage = 1;
 
-    const todayStr  = new Date().toDateString();
-    const todayCount = _logsAll.filter(l => new Date(l.created_at).toDateString() === todayStr).length;
+    // created_at arrives already in WIB ('YYYY-MM-DD HH:MM:SS'): compare with today in WIB.
+    const todayWib  = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
+    const todayCount = _logsAll.filter(l => (l.created_at||'').slice(0,10) === todayWib).length;
     document.getElementById('sToday').textContent = todayCount;
 
     renderLogsPage();

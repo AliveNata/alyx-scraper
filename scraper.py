@@ -811,9 +811,13 @@ class SemanticScholarScraper(BaseScraper):
         self.update_status(f"[Semantic Scholar] Mencari '{keyword}'...")
         results = []
         try:
-            fields = 'title,abstract,year,venue,authors,externalIds,openAccessPdf,url'
+            fields = 'title,abstract,year,publicationDate,venue,authors,externalIds,openAccessPdf,url'
             url = ('https://api.semanticscholar.org/graph/v1/paper/search?query='
                    + quote_plus(keyword) + f'&limit={min(max_results, 20)}&fields={fields}')
+            # Year-only dates can't be filtered afterwards, so let the API apply the range.
+            df, dt = getattr(self, 'date_from', None), getattr(self, 'date_to', None)
+            if df or dt:
+                url += '&publicationDateOrYear=' + quote_plus(f"{(df or '')[:10]}:{(dt or '')[:10]}")
             headers = {'User-Agent': 'AlyxScraper/2.0 (research tool)'}
             key = (_load_scraper_config().get('api_keys', {}).get('semantic_scholar', '').strip()
                    or os.environ.get('SEMANTIC_SCHOLAR_KEY', ''))
@@ -848,7 +852,7 @@ class SemanticScholarScraper(BaseScraper):
                     'title': title,
                     'content': self.clean(content)[:1000],
                     'url': link,
-                    'date': str(p.get('year') or ''),
+                    'date': p.get('publicationDate') or str(p.get('year') or ''),
                     'source': self.clean(p.get('venue') or '') or 'Semantic Scholar',
                     'keyword': keyword,
                     'location': location,
@@ -944,10 +948,11 @@ class ArxivScraper(BaseScraper):
                 link = (id_el.text or '').strip() if id_el is not None else ''
                 published_el = entry.find(f'{{{ns}}}published')
                 date = (published_el.text or '')[:10] if published_el is not None else ''
-                authors = [
-                    self.clean((a.find(f'{{{ns}}}name') or type('', (), {'text': ''})()).text or '')
-                    for a in entry.findall(f'{{{ns}}}author')
-                ][:4]
+                # An Element with no children is falsy, so test 'is not None', never 'or'.
+                authors = []
+                for a in entry.findall(f'{{{ns}}}author')[:4]:
+                    name_el = a.find(f'{{{ns}}}name')
+                    authors.append(self.clean(name_el.text or '') if name_el is not None else '')
                 byline = ', '.join(a for a in authors if a)
                 content = (byline + '. ' if byline else '') + abstract
                 # Post-filter by date if set
@@ -1109,11 +1114,9 @@ class RedditScraper(BaseScraper):
             return []
         self.update_status(f"[Reddit] Mencari '{keyword}'...")
         results = []
-        is_subreddit = (
-            location
-            and ' ' not in location.strip()
-            and len(location.strip()) < 30
-        )
+        # Only an explicit "r/name" narrows to a subreddit; a plain city name is not one.
+        loc = (location or '').strip()
+        is_subreddit = loc.lower().startswith('r/') and ' ' not in loc and len(loc) < 30
         try:
             params = {
                 'q': keyword,
@@ -1122,7 +1125,7 @@ class RedditScraper(BaseScraper):
                 'order': 'desc',
             }
             if is_subreddit:
-                params['subreddit'] = location.strip()
+                params['subreddit'] = loc[2:]
             resp = self.session.get(self._API, params=params, headers=self._HEADERS, timeout=45)
             if resp.status_code != 200:
                 self.update_status(f"[Reddit] HTTP {resp.status_code}")
@@ -1237,7 +1240,7 @@ class TwitterScraper(BaseScraper):
                 author = t.get('author', {})
                 username = author.get('userName', '') or author.get('name', '')
                 created = t.get('createdAt', '')
-                date = created[:16].replace('T', ' ') if created else ''
+                date = self._parse_date(created)  # ISO/legacy formats, converted to WIB
                 text = t.get('text', '')
                 url = t.get('url', '') or f"https://x.com/{username}/status/{t.get('id', '')}"
                 results.append({
@@ -1306,7 +1309,7 @@ class TikTokScraper(BaseScraper):
                 video_id = item.get('id', '')
                 url = item.get('webVideoUrl', '') or f"https://www.tiktok.com/@{username}/video/{video_id}"
                 created = item.get('createTimeISO', '') or ''
-                date = created[:16].replace('T', ' ') if created else ''
+                date = self._parse_date(created)  # ISO/legacy formats, converted to WIB
                 results.append({
                     'platform': 'TikTok',
                     'title': self.clean(text)[:120],

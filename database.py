@@ -7,6 +7,23 @@ from threading import Lock
 DB_PATH = os.path.join(os.path.dirname(__file__), 'alivyx.db')
 db_lock = Lock()
 
+# created_at is stored in UTC (SQLite CURRENT_TIMESTAMP). The admin works in WIB, so
+# day/week/month buckets, "today" and the date filters all shift by +7 hours.
+WIB_TS = "datetime(created_at, '+7 hours')"
+
+
+def _to_wib(rows):
+    out = []
+    for r in rows:
+        d = dict(r)
+        try:
+            d['created_at'] = (datetime.strptime(d['created_at'], '%Y-%m-%d %H:%M:%S')
+                               + timedelta(hours=7)).strftime('%Y-%m-%d %H:%M:%S')
+        except (KeyError, TypeError, ValueError):
+            pass
+        out.append(d)
+    return out
+
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -84,18 +101,18 @@ def get_audit_logs(limit=200, offset=0, action_filter=None, date_from=None, date
             query += " AND action = ?"
             params.append(action_filter)
         if date_from:
-            query += " AND created_at >= ?"
+            query += " AND created_at >= datetime(?, '-7 hours')"
             params.append(date_from)
         if date_to:
             # inclusive of the whole date_to day (created_at carries a time component)
-            query += " AND created_at < date(?, '+1 day')"
+            query += " AND created_at < datetime(date(?, '+1 day'), '-7 hours')"
             params.append(date_to)
 
         query += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
 
         rows = conn.execute(query, params).fetchall()
-        return [dict(r) for r in rows]
+        return _to_wib(rows)
     finally:
         conn.close()
 
@@ -106,15 +123,15 @@ def get_usage_stats(period='daily', days=90):
         cutoff = (datetime.utcnow() - timedelta(days=days)).strftime('%Y-%m-%d')
 
         if period == 'weekly':
-            period_expr = "strftime('%Y-W%W', created_at)"
+            period_expr = f"strftime('%Y-W%W', {WIB_TS})"
         elif period == 'monthly':
-            period_expr = "strftime('%Y-%m', created_at)"
+            period_expr = f"strftime('%Y-%m', {WIB_TS})"
         elif period == 'quarterly':
             # SQLite has no quarter token: derive Q1-Q4 from the month
-            period_expr = ("strftime('%Y', created_at) || '-Q' || "
-                           "((cast(strftime('%m', created_at) as integer) + 2) / 3)")
+            period_expr = (f"strftime('%Y', {WIB_TS}) || '-Q' || "
+                           f"((cast(strftime('%m', {WIB_TS}) as integer) + 2) / 3)")
         else:  # daily
-            period_expr = "strftime('%Y-%m-%d', created_at)"
+            period_expr = f"strftime('%Y-%m-%d', {WIB_TS})"
 
         rows = conn.execute(f"""
             SELECT {period_expr} as period,
@@ -183,7 +200,7 @@ def get_summary_stats():
                 SUM(results_count) as total_results,
                 AVG(duration_seconds) as avg_duration,
                 COUNT(DISTINCT keyword) as unique_keywords,
-                COUNT(CASE WHEN date(created_at) = date('now') THEN 1 END) as today_scrapes
+                COUNT(CASE WHEN date(created_at, '+7 hours') = date('now', '+7 hours') THEN 1 END) as today_scrapes
             FROM audit_logs WHERE action = 'scrape'
         """).fetchone()
         return dict(row) if row else {}
@@ -215,7 +232,7 @@ def get_feedback(limit=200, status_filter=None):
         q += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit)
         rows = conn.execute(q, params).fetchall()
-        return [dict(r) for r in rows]
+        return _to_wib(rows)
     finally:
         conn.close()
 
