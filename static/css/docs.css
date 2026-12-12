@@ -57,3 +57,38 @@ hr{border-color:var(--glass-b)!important}
 .lang-en{display:none}
 [data-lang="en"] .lang-id{display:none}
 [data-lang="en"] .lang-en{display:block}
+
+/* Mobile section nav: the sidebar is hidden below md, this strip replaces it */
+.docs-mnav{
+  position:sticky;top:59px;z-index:50;
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:-24px -12px 8px;padding:10px 12px;
+  background:var(--nav-bg);border-bottom:1px solid var(--nav-border);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+}
+.docs-mnav::-webkit-scrollbar{display:none}
+.docs-mnav a{
+  flex-shrink:0;padding:8px 12px;border-radius:8px;border:1px solid var(--glass-b);
+  color:var(--t2);font-size:.84rem;text-decoration:none;white-space:nowrap;
+}
+.docs-mnav a.active{color:var(--accent);border-color:var(--accent)}
+.doc-section{scroll-margin-top:80px}
+@media(max-width:767.98px){
+  .doc-section{scroll-margin-top:130px;padding-top:16px;margin-bottom:24px}
+  .doc-section h2{font-size:1.25rem}
+  .platform-grid{grid-template-columns:1fr}
+}
+
+/* Support link at the bottom of the docs sidebar: a bordered button, not a nav link */
+.sidebar a.sidebar-support{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:8px 10px;border:1px solid var(--glass-b);border-radius:8px;
+  color:var(--t1);font-size:.85rem;font-weight:500;white-space:nowrap;
+}
+.sidebar a.sidebar-support:hover{border-color:var(--accent);color:var(--accent);background:none}
+.sidebar-support .sociabuzz-icon{height:1.1em;width:1.1em;border-radius:3px;flex-shrink:0}
+
+/* Dark mode: teal text on the dark sidebar is too dim, so the active/hover label
+   turns white while the teal edge marker stays */
+[data-theme="dark"] .sidebar a:hover,[data-theme="dark"] .sidebar a.active,
+[data-theme="dark"] .docs-mnav a.active{color:#fff}
