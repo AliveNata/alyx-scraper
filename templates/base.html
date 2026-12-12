@@ -32,10 +32,10 @@
   {% block nav_tabs %}{% endblock %}
   <div class="alyx-nav-actions">
     {% block nav_actions_extra %}{% endblock %}
-    <button class="alyx-btn-icon" onclick="toggleLang()" id="langBtn" title="Ganti bahasa">
+    <button class="alyx-btn-icon" data-click="toggleLang" id="langBtn" title="Ganti bahasa">
       <span class="fi fi-id"></span>
     </button>
-    <button class="alyx-btn-icon" onclick="toggleTheme()" id="themeBtn" title="Ganti tema">
+    <button class="alyx-btn-icon" data-click="toggleTheme" id="themeBtn" title="Ganti tema">
       <i class="bi bi-sun-fill" id="themeIcon"></i>
     </button>
   </div>
@@ -85,6 +85,7 @@
 {% block modals %}{% endblock %}
 {% block toast_container %}{% endblock %}
 
+<script src="{{ url_for('static', filename='js/actions.js') }}"></script>
 <script src="{{ url_for('static', filename='js/base.js') }}"></script>
 
 {% block extra_js %}{% endblock %}

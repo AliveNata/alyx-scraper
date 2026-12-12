@@ -4,15 +4,15 @@
 
 {% block nav_tabs %}
 <ul class="alyx-nav-tabs">
-  <li><a class="alyx-nav-tab active" id="navScraper" href="javascript:void(0)" onclick="showTab('scraper')"><i class="bi bi-search"></i> Scraper</a></li>
-  <li><a class="alyx-nav-tab" id="navImages" href="javascript:void(0)" onclick="showTab('images')"><i class="bi bi-images"></i> Image Scraper</a></li>
+  <li><a class="alyx-nav-tab active" id="navScraper" href="#" data-click="showTab" data-args='["scraper"]'><i class="bi bi-search"></i> Scraper</a></li>
+  <li><a class="alyx-nav-tab" id="navImages" href="#" data-click="showTab" data-args='["images"]'><i class="bi bi-images"></i> Image Scraper</a></li>
 </ul>
 {% endblock %}
 
 {% block mobile_tabs %}
 <div class="alyx-mobile-tabs">
-  <a class="alyx-nav-tab active" id="mNavScraper" href="javascript:void(0)" onclick="showTab('scraper')" style="flex:1;text-align:center"><i class="bi bi-search"></i> Scraper</a>
-  <a class="alyx-nav-tab" id="mNavImages" href="javascript:void(0)" onclick="showTab('images')" style="flex:1;text-align:center"><i class="bi bi-images"></i> Images</a>
+  <a class="alyx-nav-tab active" id="mNavScraper" href="#" data-click="showTab" data-args='["scraper"]' style="flex:1;text-align:center"><i class="bi bi-search"></i> Scraper</a>
+  <a class="alyx-nav-tab" id="mNavImages" href="#" data-click="showTab" data-args='["images"]' style="flex:1;text-align:center"><i class="bi bi-images"></i> Images</a>
 </div>
 {% endblock %}
 
@@ -27,32 +27,6 @@
     <span class="ticker-item" style="opacity:.4"><i class="bi bi-newspaper"></i> Memuat berita terkini...</span>
   </div>
 </div>
-<script>
-(function(){
-  fetch('/api/ticker-news')
-    .then(function(r){return r.json();})
-    .then(function(items){
-      if(!items||!items.length) return;
-      var track = document.getElementById('tickerTrack');
-      var html = '';
-      function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-      function safeUrl(u){try{var x=new URL(String(u||''),location.origin);return (x.protocol==='http:'||x.protocol==='https:')?x.href:'#';}catch(e){return '#';}}
-      for(var rep=0;rep<2;rep++){
-        items.forEach(function(it){
-          var inner = '<i class="bi bi-newspaper"></i> ' + esc(it.title) +
-            (it.source ? '<span class="ticker-src"> / ' + esc(it.source) + '</span>' : '');
-          if(it.url){
-            html += '<a class="ticker-item ticker-link" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a><span class="ticker-sep">|</span>';
-          } else {
-            html += '<span class="ticker-item">' + inner + '</span><span class="ticker-sep">|</span>';
-          }
-        });
-      }
-      track.innerHTML = html;
-    })
-    .catch(function(){});
-})();
-</script>
 
 <div class="ctr main">
 
@@ -93,7 +67,7 @@
   <div class="form-row">
     <div class="form-col">
       <label class="form-label" data-i18n="keywords_label">Keywords (pisah koma)</label>
-      <input id="keywords" class="ifield" placeholder="contoh: teknologi, AI, startup" data-i18n-ph="keywords_ph" oninput="updateKeywordsStat()">
+      <input id="keywords" class="ifield" placeholder="contoh: teknologi, AI, startup" data-i18n-ph="keywords_ph" data-input="updateKeywordsStat">
     </div>
     <div class="form-col">
       <label class="form-label" data-i18n="location_label">Lokasi <span style="font-weight:400;color:var(--t3)" data-i18n="location_optional">(Opsional)</span></label>
@@ -102,11 +76,11 @@
     <div class="form-col">
       <label class="form-label">&nbsp;</label>
       <div class="btn-row">
-        <button class="btn-p" id="startBtn" onclick="startScraping()">
+        <button class="btn-p" id="startBtn" data-click="startScraping">
           <i class="bi bi-play-fill"></i><span data-i18n="start_btn">Mulai Scraping</span>
         </button>
-        <button class="btn-g" onclick="openSaveModal()" title="Simpan pencarian" id="bookmarkBtn"><i class="bi bi-bookmark-plus"></i></button>
-        <button class="btn-g" onclick="clearResults()" title="Clear"><i class="bi bi-trash3"></i></button>
+        <button class="btn-g" data-click="openSaveModal" title="Simpan pencarian" id="bookmarkBtn"><i class="bi bi-bookmark-plus"></i></button>
+        <button class="btn-g" data-click="clearResults" title="Clear"><i class="bi bi-trash3"></i></button>
       </div>
     </div>
   </div>
@@ -171,7 +145,7 @@
   <div class="ss-panel">
     <div class="ss-head">
       <span><i class="bi bi-bookmark-star"></i> <span data-i18n="saved_searches">Pencarian Tersimpan</span></span>
-      <button class="btn-cls" onclick="document.getElementById('savedSearchPanel').style.display='none'"><i class="bi bi-x"></i></button>
+      <button class="btn-cls" data-click="hideEl" data-args='["savedSearchPanel"]'><i class="bi bi-x"></i></button>
     </div>
     <div id="savedSearchList" class="ss-list"></div>
   </div>
@@ -183,7 +157,7 @@
     <label for="fullTextToggle" style="cursor:pointer" data-i18n="fulltext_label">Ambil teks lengkap artikel</label>
     <span style="color:var(--t3);font-size:.78rem" data-i18n="fulltext_hint">(lebih lambat, sumber berita saja)</span>
   </div>
-  <i class="bi bi-bell" style="font-size:.85rem;text-align:center;cursor:pointer;margin-top:2px" onclick="this.nextElementSibling.open=!this.nextElementSibling.open"></i>
+  <i class="bi bi-bell" style="font-size:.85rem;text-align:center;cursor:pointer;margin-top:2px" data-click="toggleNextDetails" data-args='["$this"]'></i>
   <details style="margin:0">
   <summary style="cursor:pointer;font-size:.82rem;color:var(--t2);user-select:none;list-style:none;padding:0">
     <span data-i18n="notify_title">Notifikasi saat selesai</span>
@@ -217,8 +191,8 @@
       <span class="badge" id="resultCount">0</span>
     </div>
     <div class="res-ctrls">
-      <input class="input-sm" id="filterSearch" style="width:140px" oninput="filterResults()" placeholder="Cari..." data-i18n-ph="search_ph">
-      <button class="btn-dl" id="citeFmtBtn" onclick="toggleCiteFormat()" title="Format sitasi" style="font-size:.78rem;padding:6px 9px">APA 7</button>
+      <input class="input-sm" id="filterSearch" style="width:140px" data-input="filterResults" placeholder="Cari..." data-i18n-ph="search_ph">
+      <button class="btn-dl" id="citeFmtBtn" data-click="toggleCiteFormat" title="Format sitasi" style="font-size:.78rem;padding:6px 9px">APA 7</button>
       <div class="dl-grp" style="align-items:center">
         <select id="dlPlatform" class="input-sm" style="width:auto;padding:6px 8px">
           <option value="">Semua platform</option>
@@ -231,14 +205,14 @@
           <option value="ris">RIS (.ris)</option>
           <option value="bibtex">BibTeX (.bib)</option>
         </select>
-        <button class="btn-dl" onclick="dl(document.getElementById('dlFormat').value)" title="Download"><i class="bi bi-download"></i></button>
+        <button class="btn-dl" data-click="dlSelected" title="Download"><i class="bi bi-download"></i></button>
       </div>
     </div>
   </div>
   <div id="collectionMeta" style="display:none;padding:12px 16px;border-top:1px solid var(--glass-b);font-size:.82rem;color:var(--t2);background:var(--glass)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div style="font-weight:600;color:var(--t1)"><i class="bi bi-journal-check"></i> <span data-i18n="meta_title">Catatan Koleksi</span></div>
-      <button class="btn-dl" onclick="copyCitation()"><i class="bi bi-quote"></i> <span data-i18n="meta_cite">Salin</span></button>
+      <button class="btn-dl" data-click="copyCitation"><i class="bi bi-quote"></i> <span data-i18n="meta_cite">Salin</span></button>
     </div>
     <div id="collectionMetaBody" style="margin-top:8px;line-height:1.7"></div>
   </div>
@@ -282,25 +256,25 @@
     <h6 style="font-weight:600;font-size:.9rem;margin-bottom:14px;color:var(--t1)"><i class="bi bi-search"></i> <span data-i18n="img_search">Cari Gambar</span></h6>
     <div style="display:flex;gap:8px">
       <input id="imgQuery" class="ifield" placeholder="Kata kunci gambar..." data-i18n-ph="img_query_ph" style="flex:1">
-      <button class="btn-p" onclick="searchImages()" style="padding:10px 14px"><i class="bi bi-search"></i></button>
+      <button class="btn-p" data-click="searchImages" style="padding:10px 14px"><i class="bi bi-search"></i></button>
     </div>
   </div>
   <div class="glass" style="padding:20px">
     <h6 style="font-weight:600;font-size:.9rem;margin-bottom:14px;color:var(--t1)"><i class="bi bi-link-45deg"></i> <span data-i18n="img_url">Scrape dari URL</span></h6>
     <div style="display:flex;gap:8px">
       <input id="imgUrl" class="ifield" placeholder="https://example.com" style="flex:1">
-      <button class="btn-p" onclick="scrapeUrl()" style="padding:10px 14px"><i class="bi bi-download"></i></button>
+      <button class="btn-p" data-click="scrapeUrl" style="padding:10px 14px"><i class="bi bi-download"></i></button>
     </div>
   </div>
 </div>
 
 <div class="glass" style="padding:20px;margin-bottom:16px">
   <h6 style="font-weight:600;font-size:.9rem;margin-bottom:14px;color:var(--t1)"><i class="bi bi-upload"></i> <span data-i18n="img_upload">Upload &amp; Cari Mirip</span></h6>
-  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+  <div class="upload-zone" id="uploadZone" data-click="clickEl" data-args='["fileInput"]'>
     <i class="bi bi-cloud-arrow-up"></i>
     <p style="margin-bottom:4px;font-weight:500" data-i18n="img_drop">Klik atau drag &amp; drop gambar</p>
     <p style="font-size:.78rem;color:var(--t3)">JPG, PNG, GIF, WebP</p>
-    <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="uploadImg(this)">
+    <input type="file" id="fileInput" accept="image/*" style="display:none" data-change="uploadImg" data-args='["$this"]'>
   </div>
   <div id="uploadPreview" style="display:none;margin-top:12px;text-align:center">
     <img id="upImg" alt="Preview gambar yang diunggah" style="max-height:160px;border-radius:10px;border:1px solid var(--glass-b)">
@@ -325,46 +299,46 @@
 
 {% block modals %}
 <!-- Save Search Modal -->
-<div class="modal-bd" id="saveSearchModal" onclick="closeModal('saveSearchModal')">
-<div class="modal-box" onclick="event.stopPropagation()" style="max-width:420px">
+<div class="modal-bd" id="saveSearchModal" data-click="closeModal" data-args='["saveSearchModal"]'>
+<div class="modal-box" data-stop style="max-width:420px">
   <div class="modal-head">
     <span class="modal-title"><i class="bi bi-bookmark-plus"></i> <span data-i18n="save_search">Simpan Pencarian</span></span>
-    <button class="btn-cls" onclick="closeModal('saveSearchModal')"><i class="bi bi-x-lg"></i></button>
+    <button class="btn-cls" data-click="closeModal" data-args='["saveSearchModal"]'><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="modal-body">
     <label class="form-label" style="margin-bottom:8px" data-i18n="save_name_label">Nama Preset</label>
-    <input id="saveSearchName" class="ifield" placeholder="cth: Bengkel Jakarta" data-i18n-ph="save_name_ph" style="margin-bottom:14px" onkeydown="if(event.key==='Enter')confirmSaveSearch()">
+    <input id="saveSearchName" class="ifield" placeholder="cth: Bengkel Jakarta" data-i18n-ph="save_name_ph" style="margin-bottom:14px" data-enter="confirmSaveSearch">
     <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn-g" onclick="closeModal('saveSearchModal')" data-i18n="cancel_btn">Batal</button>
-      <button class="btn-p" onclick="confirmSaveSearch()" style="padding:9px 20px"><i class="bi bi-bookmark-check"></i> <span data-i18n="save_btn">Simpan</span></button>
+      <button class="btn-g" data-click="closeModal" data-args='["saveSearchModal"]' data-i18n="cancel_btn">Batal</button>
+      <button class="btn-p" data-click="confirmSaveSearch" style="padding:9px 20px"><i class="bi bi-bookmark-check"></i> <span data-i18n="save_btn">Simpan</span></button>
     </div>
   </div>
 </div>
 </div>
 
 <!-- Detail Modal -->
-<div class="modal-bd" id="detailModal" onclick="closeModal('detailModal')">
-<div class="modal-box" onclick="event.stopPropagation()">
+<div class="modal-bd" id="detailModal" data-click="closeModal" data-args='["detailModal"]'>
+<div class="modal-box" data-stop>
   <div class="modal-head">
     <span class="modal-title" data-i18n="detail_title">Detail Hasil</span>
-    <button class="btn-cls" onclick="closeModal('detailModal')"><i class="bi bi-x-lg"></i></button>
+    <button class="btn-cls" data-click="closeModal" data-args='["detailModal"]'><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="modal-body" id="detailBody"></div>
 </div>
 </div>
 
 <!-- Image Modal -->
-<div class="modal-bd" id="imgModal" onclick="closeModal('imgModal')">
-<div class="modal-box" onclick="event.stopPropagation()">
+<div class="modal-bd" id="imgModal" data-click="closeModal" data-args='["imgModal"]'>
+<div class="modal-box" data-stop>
   <div class="modal-head">
     <span class="modal-title" id="imgModalTitle">Image</span>
-    <button class="btn-cls" onclick="closeModal('imgModal')"><i class="bi bi-x-lg"></i></button>
+    <button class="btn-cls" data-click="closeModal" data-args='["imgModal"]'><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="modal-body" style="text-align:center">
     <img id="imgModalImg" alt="" style="max-width:100%;max-height:58vh;border-radius:10px">
     <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
       <a id="imgModalLink" href="#" target="_blank" class="btn-g"><i class="bi bi-box-arrow-up-right"></i> <span data-i18n="img_open">Buka</span></a>
-      <button class="btn-p" onclick="findRelated()" style="padding:9px 18px"><i class="bi bi-search"></i> <span data-i18n="img_related">Cari Mirip</span></button>
+      <button class="btn-p" data-click="findRelated" style="padding:9px 18px"><i class="bi bi-search"></i> <span data-i18n="img_related">Cari Mirip</span></button>
     </div>
   </div>
 </div>
@@ -376,6 +350,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>window.ENABLED_PLATFORMS = {{ enabled_platforms|tojson }};</script>
+<script type="application/json" id="enabledPlatformsData">{{ enabled_platforms|tojson }}</script>
 <script src="{{ url_for('static', filename='js/index.js') }}"></script>
 {% endblock %}

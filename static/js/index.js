@@ -1,4 +1,32 @@
-/* window.ENABLED_PLATFORMS is injected inline by the template before this file loads */
+/* Enabled platforms come from a JSON data block in the template (not executable, so CSP-safe). */
+window.ENABLED_PLATFORMS = JSON.parse(document.getElementById('enabledPlatformsData')?.textContent || '[]');
+
+// News ticker in the header (moved here from an inline <script> for the CSP).
+(function(){
+  fetch('/api/ticker-news')
+    .then(function(r){return r.json();})
+    .then(function(items){
+      if(!items||!items.length) return;
+      var track = document.getElementById('tickerTrack');
+      var html = '';
+      function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+      function safeUrl(u){try{var x=new URL(String(u||''),location.origin);return (x.protocol==='http:'||x.protocol==='https:')?x.href:'#';}catch(e){return '#';}}
+      for(var rep=0;rep<2;rep++){
+        items.forEach(function(it){
+          var inner = '<i class="bi bi-newspaper"></i> ' + esc(it.title) +
+            (it.source ? '<span class="ticker-src"> / ' + esc(it.source) + '</span>' : '');
+          if(it.url){
+            html += '<a class="ticker-item ticker-link" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a><span class="ticker-sep">|</span>';
+          } else {
+            html += '<span class="ticker-item">' + inner + '</span><span class="ticker-sep">|</span>';
+          }
+        });
+      }
+      track.innerHTML = html;
+    })
+    .catch(function(){});
+})();
+
 
 function applyEnabledPlatforms(){
   const en = window.ENABLED_PLATFORMS || [];
@@ -409,8 +437,8 @@ function renderPage(){
     const gi=start+i;
     const cat=platCat(r.platform);
     const title=esc((r.title||'').substring(0,75)+(r.title&&r.title.length>75?'...':''));
-    const link=r.url?'<a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--accent)"><i class="bi bi-box-arrow-up-right"></i></a>':'';
-    const cite='<button class="btn-cite" onclick="copyCiteRow('+gi+');event.stopPropagation()" title="'+esc(tr('cite_btn_title'))+'"><i class="bi bi-quote"></i></button>';
+    const link=r.url?'<a href="'+esc(safeUrl(r.url))+'" target="_blank" rel="noopener noreferrer" data-stop style="color:var(--accent)"><i class="bi bi-box-arrow-up-right"></i></a>':'';
+    const cite='<button class="btn-cite" data-click="copyCiteRow" data-args="['+gi+']" data-stop title="'+esc(tr('cite_btn_title'))+'"><i class="bi bi-quote"></i></button>';
     return '<tr data-i="'+gi+'"><td style="color:var(--t3);font-size:.77rem">'+(gi+1)+'</td><td><span class="ptag '+cat+'">'+esc(r.platform)+'</span></td><td title="'+esc(r.content||r.title)+'">'+title+'</td><td><span style="font-size:.78rem;color:var(--t3)">'+esc(r.keyword)+'</span></td><td><span style="font-size:.78rem;color:var(--t3)">'+esc(r.date)+'</span></td><td style="white-space:nowrap">'+link+cite+'</td></tr>';
   }).join('');
   tb.querySelectorAll('tr').forEach(row=>row.addEventListener('click',()=>openDetail(parseInt(row.dataset.i))));
@@ -426,10 +454,10 @@ function renderPagination(){
   const start=currentPage*PAGE_SIZE+1;
   const end=Math.min((currentPage+1)*PAGE_SIZE,total);
   pg.innerHTML=
-    '<button class="btn-pg" onclick="goToPage('+(currentPage-1)+')"'+(currentPage===0?' disabled':'')+'>'+
+    '<button class="btn-pg" data-click="goToPage" data-args="['+(currentPage-1)+']"'+(currentPage===0?' disabled':'')+'>'+
       '<i class="bi bi-chevron-left"></i></button>'+
     '<span class="pg-info">'+start+'-'+end+' / '+total+'</span>'+
-    '<button class="btn-pg" onclick="goToPage('+(currentPage+1)+')"'+(currentPage>=totalPages-1?' disabled':'')+'>'+
+    '<button class="btn-pg" data-click="goToPage" data-args="['+(currentPage+1)+']"'+(currentPage>=totalPages-1?' disabled':'')+'>'+
       '<i class="bi bi-chevron-right"></i></button>';
 }
 
@@ -466,6 +494,8 @@ function clearResults(){
   currentJob=null;resultsJob=null;
 }
 
+function dlSelected(){ dl(document.getElementById('dlFormat').value); }
+
 function dl(f){
   if(!resultsJob||!allResults.length){toast(currentLang==='id'?'Belum ada data!':'No data!','err');return}
   const plat=(document.getElementById('dlPlatform')?.value||'').trim();
@@ -484,7 +514,7 @@ function renderImgs(imgs){
   document.getElementById('imgCount').textContent=imgs.length;
   if(!imgs.length){g.innerHTML='';em.style.display='';return}
   em.style.display='none';document.getElementById('imgStatus').style.display='none';
-  g.innerHTML=imgs.map(img=>'<div class="img-card" data-url="'+esc(safeUrl(img.url))+'" data-alt="'+esc(img.alt||'')+'"><img src="'+esc(safeUrl(img.url))+'" alt="'+esc(img.alt)+'" loading="lazy" onerror="this.parentElement.style.display=\'none\'"><div class="img-card-info">'+esc(img.alt||img.domain||'Image')+'</div></div>').join('');
+  g.innerHTML=imgs.map(img=>'<div class="img-card" data-url="'+esc(safeUrl(img.url))+'" data-alt="'+esc(img.alt||'')+'"><img src="'+esc(safeUrl(img.url))+'" alt="'+esc(img.alt)+'" loading="lazy" data-hide-parent-on-error><div class="img-card-info">'+esc(img.alt||img.domain||'Image')+'</div></div>').join('');
   g.querySelectorAll('.img-card').forEach(c=>c.addEventListener('click',()=>openImgModal(c.dataset.url,c.dataset.alt)));
 }
 
@@ -599,8 +629,8 @@ function renderSavedSearches(){
         '<span class="ss-meta">'+esc(s.keyword)+(s.location?' · '+esc(s.location):'')+'</span>'+
       '</div>'+
       '<div class="ss-actions">'+
-        '<button class="btn-g" style="padding:5px 10px;font-size:.8rem" onclick="loadSearch('+i+')">'+esc(tr('load_btn'))+'</button>'+
-        '<button class="btn-g" style="padding:5px 8px;color:#ef4444" onclick="deleteSearch('+i+')" title="Hapus"><i class="bi bi-trash3"></i></button>'+
+        '<button class="btn-g" style="padding:5px 10px;font-size:.8rem" data-click="loadSearch" data-args="['+i+']">'+esc(tr('load_btn'))+'</button>'+
+        '<button class="btn-g" style="padding:5px 8px;color:#ef4444" data-click="deleteSearch" data-args="['+i+']" title="Hapus"><i class="bi bi-trash3"></i></button>'+
       '</div>'+
     '</div>'
   ).join('');

@@ -74,3 +74,6 @@ body{display:flex;flex-direction:column;min-height:100vh}
 
 /* Forgot-password toast entrance animation */
 @keyframes fpIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* replaces inline onmouseover/onmouseout opacity */
+[data-hover-dim]:hover { opacity: .7; }

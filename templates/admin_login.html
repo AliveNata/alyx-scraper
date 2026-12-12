@@ -33,7 +33,7 @@
           <input class="login-input" type="password" id="password" name="password"
             data-i18n-ph="login_pw_ph" placeholder="Masukkan password"
             autocomplete="current-password" required>
-          <button type="button" class="eye-btn" onclick="togglePw()">
+          <button type="button" class="eye-btn" data-click="togglePw">
             <i class="bi bi-eye" id="eyeIcon"></i>
           </button>
         </div>
@@ -44,9 +44,9 @@
     </form>
 
     <div style="text-align:center;margin-top:16px">
-      <button type="button" onclick="sendForgotPassword()"
+      <button type="button" data-click="sendForgotPassword"
         style="background:none;border:none;color:var(--accent);font-size:.82rem;cursor:pointer;font-family:inherit;padding:0;transition:opacity .2s"
-        onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"
+        data-hover-dim 
         data-i18n="login_forgot">Lupa Password?</button>
     </div>
 
@@ -69,9 +69,9 @@
     </div>
     <div>
       <div style="font-weight:600;font-size:.88rem;color:var(--t1);margin-bottom:3px" data-i18n="fp_title">Email Terkirim!</div>
-      <div style="font-size:.79rem;color:var(--t2)" id="fpMsg">Link reset password telah dikirim ke alivenata@gmail.com</div>
+      <div style="font-size:.79rem;color:var(--t2)" id="fpMsg">Link reset password telah dikirim ke email admin.</div>
     </div>
-    <button onclick="document.getElementById('fpToast').style.display='none'"
+    <button data-click="hideEl" data-args='["fpToast"]'
       style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:.9rem;padding:0;margin-left:auto;flex-shrink:0">
       <i class="bi bi-x-lg"></i>
     </button>

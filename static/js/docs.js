@@ -17,3 +17,36 @@ document.documentElement.setAttribute('data-lang', currentLang);
     links.forEach(a => { a.classList.toggle('active', a.getAttribute('href') === '#' + cur) });
   });
 })();
+
+// Feedback form (moved from an inline <script> for the CSP).
+async function submitFeedback(e) {
+  e.preventDefault();
+  var btn = document.getElementById('fbSubmit');
+  var msg = document.getElementById('fbMsg');
+  var message = document.getElementById('fbMessage').value.trim();
+  if (!message) { msg.style.color='#ef4444'; msg.textContent='Pesan tidak boleh kosong.'; return; }
+  btn.disabled = true; btn.textContent = 'Mengirim...';
+  msg.textContent = '';
+  try {
+    var res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: document.getElementById('fbName').value,
+        email: document.getElementById('fbEmail').value,
+        type: document.getElementById('fbType').value,
+        message: message
+      })
+    });
+    var data = await res.json();
+    if (data.ok) {
+      msg.style.color = '#22c55e'; msg.textContent = 'Terkirim! Terima kasih.';
+      document.getElementById('feedbackForm').reset();
+    } else {
+      msg.style.color = '#ef4444'; msg.textContent = data.error || 'Gagal mengirim.';
+    }
+  } catch(err) {
+    msg.style.color = '#ef4444'; msg.textContent = 'Koneksi gagal.';
+  }
+  btn.disabled = false; btn.textContent = 'Kirim';
+}

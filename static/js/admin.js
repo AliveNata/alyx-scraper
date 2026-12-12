@@ -1,4 +1,5 @@
-/* window.ALL_PLATFORMS is injected inline by the template before this file loads */
+/* All platform names come from a JSON data block in the template (not executable, so CSP-safe). */
+window.ALL_PLATFORMS = JSON.parse(document.getElementById('allPlatformsData')?.textContent || '[]');
 
 // Server rejects POSTs to /api/admin/* without this header (CSRF guard).
 (function () {
@@ -203,6 +204,8 @@ function setComp(id, val){
   el.className   = 'cmp-val ' + (val > 0 ? 'cmp-up' : val < 0 ? 'cmp-down' : 'cmp-neutral');
 }
 
+function logsGoTo(p){ _logsPage = p; renderLogsPage(); }
+
 // ── Logs ──
 async function loadLogs(){
   const action = document.getElementById('logAction').value;
@@ -259,12 +262,12 @@ function renderLogsPage(){
   const btns = document.getElementById('logsBtns');
   if(btns){
     let html = '';
-    if(_logsPage > 1) html += `<button class="g-btn" onclick="_logsPage--;renderLogsPage()" style="padding:5px 11px;font-size:.78rem"><i class="bi bi-chevron-left"></i></button>`;
+    if(_logsPage > 1) html += `<button class="g-btn" data-click="logsGoTo" data-args="[${_logsPage-1}]" style="padding:5px 11px;font-size:.78rem"><i class="bi bi-chevron-left"></i></button>`;
     const lo = Math.max(1, _logsPage-2), hi = Math.min(totalPages, _logsPage+2);
     for(let p=lo; p<=hi; p++){
-      html += `<button class="g-btn${p===_logsPage?' g-btn-primary':''}" onclick="_logsPage=${p};renderLogsPage()" style="padding:5px 11px;font-size:.78rem;min-width:34px">${p}</button>`;
+      html += `<button class="g-btn${p===_logsPage?' g-btn-primary':''}" data-click="logsGoTo" data-args="[${p}]" style="padding:5px 11px;font-size:.78rem;min-width:34px">${p}</button>`;
     }
-    if(_logsPage < totalPages) html += `<button class="g-btn" onclick="_logsPage++;renderLogsPage()" style="padding:5px 11px;font-size:.78rem"><i class="bi bi-chevron-right"></i></button>`;
+    if(_logsPage < totalPages) html += `<button class="g-btn" data-click="logsGoTo" data-args="[${_logsPage+1}]" style="padding:5px 11px;font-size:.78rem"><i class="bi bi-chevron-right"></i></button>`;
     btns.innerHTML = html;
   }
 }
@@ -358,7 +361,7 @@ async function loadEmailConfig(){
     const em = j.config?.email || {};
     document.getElementById('emailUser').value = em.gmail_user || '';
     document.getElementById('emailAppPw').value = em.gmail_app_password || '';
-    document.getElementById('emailRecipient').value = em.reset_recipient || 'alivenata@gmail.com';
+    document.getElementById('emailRecipient').value = em.reset_recipient || '';
     document.getElementById('smtpHost').value = em.smtp_host || 'smtp.gmail.com';
     document.getElementById('smtpPort').value = em.smtp_port || 465;
 
@@ -521,7 +524,7 @@ function loadFeedback() {
         '<td style="max-width:280px;white-space:normal;font-size:.84rem">' + esc(r.message) + '</td>' +
         '<td style="font-size:.78rem;color:var(--t3)">' + esc(r.ip_address || '-') + '</td>' +
         '<td style="font-size:.78rem;color:var(--t3)">' + (r.created_at ? r.created_at.slice(0,16) : '-') + '</td>' +
-        '<td><select onchange="updateFbStatus(' + r.id + ', this.value)" style="font-size:.78rem;padding:2px 6px;border:1px solid var(--glass-b);border-radius:4px;background:var(--glass);color:var(--t1)">' + opts + '</select></td>' +
+        '<td><select data-change="updateFbStatus" data-args="[' + Number(r.id) + ',&quot;$value&quot;]" style="font-size:.78rem;padding:2px 6px;border:1px solid var(--glass-b);border-radius:4px;background:var(--glass);color:var(--t1)">' + opts + '</select></td>' +
         '</tr>';
     }).join('');
   }).catch(function() {

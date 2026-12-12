@@ -17,16 +17,16 @@
 
 <!-- ── Tab Bar ── -->
 <div class="adm-tabs-bar">
-  <button class="adm-tab active" onclick="showTab('overview')" id="tab-btn-overview">
+  <button class="adm-tab active" data-click="showTab" data-args='["overview"]' id="tab-btn-overview">
     <i class="bi bi-bar-chart-line-fill"></i> Overview
   </button>
-  <button class="adm-tab" onclick="showTab('logs')" id="tab-btn-logs">
+  <button class="adm-tab" data-click="showTab" data-args='["logs"]' id="tab-btn-logs">
     <i class="bi bi-journal-text"></i> Audit Logs
   </button>
-  <button class="adm-tab" onclick="showTab('settings')" id="tab-btn-settings">
+  <button class="adm-tab" data-click="showTab" data-args='["settings"]' id="tab-btn-settings">
     <i class="bi bi-sliders2"></i> Settings
   </button>
-  <button class="adm-tab" onclick="showTab('feedback')" id="tab-btn-feedback">
+  <button class="adm-tab" data-click="showTab" data-args='["feedback"]' id="tab-btn-feedback">
     <i class="bi bi-chat-square-text"></i> Feedback
   </button>
 </div>
@@ -91,12 +91,12 @@
         <div class="g-card-head">
           <div class="g-card-title"><i class="bi bi-graph-up-arrow"></i> Usage Over Time</div>
           <div style="display:flex;gap:8px">
-            <select class="g-select" id="chartPeriod" onchange="loadStats()">
+            <select class="g-select" id="chartPeriod" data-change="loadStats">
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
             </select>
-            <select class="g-select" id="chartDays" onchange="loadStats()">
+            <select class="g-select" id="chartDays" data-change="loadStats">
               <option value="30">30 days</option>
               <option value="90" selected>90 days</option>
               <option value="180">180 days</option>
@@ -178,16 +178,16 @@
       <div class="g-card-head">
         <div class="g-card-title"><i class="bi bi-journal-text"></i> Audit Logs</div>
         <div class="filters-row">
-          <select class="g-select" id="logAction" onchange="loadLogs()">
+          <select class="g-select" id="logAction" data-change="loadLogs">
             <option value="">All Actions</option>
             <option value="scrape">Scrape</option>
             <option value="image_scrape">Image Scrape</option>
             <option value="image_search">Image Search</option>
             <option value="image_upload">Image Upload</option>
           </select>
-          <input type="date" class="g-input" id="logFrom" onchange="loadLogs()" style="width:auto">
-          <input type="date" class="g-input" id="logTo"   onchange="loadLogs()" style="width:auto">
-          <button class="g-btn" onclick="loadLogs()" title="Refresh">
+          <input type="date" class="g-input" id="logFrom" data-change="loadLogs" style="width:auto">
+          <input type="date" class="g-input" id="logTo"   data-change="loadLogs" style="width:auto">
+          <button class="g-btn" data-click="loadLogs" title="Refresh">
             <i class="bi bi-arrow-clockwise"></i>
           </button>
         </div>
@@ -226,7 +226,7 @@
             Nyalakan/matikan sumber yang muncul di halaman scraper. Matikan yang belum siap (mis. butuh API key).
           </div>
           <div id="platformToggles" style="display:flex;flex-direction:column;gap:8px;max-width:440px"></div>
-          <button class="g-btn g-btn-primary" onclick="savePlatforms()" id="platSaveBtn" style="margin-top:14px">
+          <button class="g-btn g-btn-primary" data-click="savePlatforms" id="platSaveBtn" style="margin-top:14px">
             <i class="bi bi-floppy-fill"></i> Simpan
           </button>
         </div>
@@ -257,7 +257,7 @@
               </label>
               <div style="position:relative">
                 <input class="g-input" type="password" id="emailAppPw" placeholder="xxxx xxxx xxxx xxxx" style="width:100%;padding-right:38px">
-                <button type="button" onclick="toggleEmailPw()"
+                <button type="button" data-click="toggleEmailPw"
                   style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem">
                   <i class="bi bi-eye" id="emailEye"></i>
                 </button>
@@ -279,10 +279,10 @@
             </div>
             <div class="settings-hint"><i class="bi bi-info-circle"></i> Gmail: smtp.gmail.com:465. cPanel hosting: mail.domain.com:465 (SSL) atau :587 (TLS)</div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <button class="g-btn g-btn-primary" onclick="saveEmailConfig()" id="emailSaveBtn">
+              <button class="g-btn g-btn-primary" data-click="saveEmailConfig" id="emailSaveBtn">
                 <i class="bi bi-floppy-fill"></i> Simpan
               </button>
-              <button class="g-btn" onclick="testEmail()" id="emailTestBtn">
+              <button class="g-btn" data-click="testEmail" id="emailTestBtn">
                 <i class="bi bi-send"></i> Test Kirim Email
               </button>
               <span id="emailSaveMsg" style="font-size:.8rem"></span>
@@ -313,11 +313,11 @@
               <label class="settings-label" style="font-size:.75rem;font-weight:600;color:var(--t2);margin-bottom:5px;display:block">Google Vision API Key</label>
               <div style="position:relative">
                 <input class="g-input" type="password" id="visionKey" placeholder="Masukkan API key..." style="width:100%;padding-right:38px">
-                <button type="button" onclick="togglePw('visionKey','visionEye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="visionEye"></i></button>
+                <button type="button" data-click="togglePw" data-args='["visionKey", "visionEye"]' style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="visionEye"></i></button>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-              <button class="g-btn g-btn-primary" onclick="saveApiKey('google_vision','visionKey','visionStatusBadge','visionSaveMsg')"><i class="bi bi-floppy-fill"></i> Simpan</button>
+              <button class="g-btn g-btn-primary" data-click="saveApiKey" data-args='["google_vision", "visionKey", "visionStatusBadge", "visionSaveMsg"]'><i class="bi bi-floppy-fill"></i> Simpan</button>
               <span id="visionSaveMsg" style="font-size:.8rem"></span>
             </div>
           </div>
@@ -340,11 +340,11 @@
               <label class="settings-label" style="font-size:.75rem;font-weight:600;color:var(--t2);margin-bottom:5px;display:block">Semantic Scholar API Key</label>
               <div style="position:relative">
                 <input class="g-input" type="password" id="s2Key" placeholder="Masukkan API key..." style="width:100%;padding-right:38px">
-                <button type="button" onclick="togglePw('s2Key','s2Eye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="s2Eye"></i></button>
+                <button type="button" data-click="togglePw" data-args='["s2Key", "s2Eye"]' style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="s2Eye"></i></button>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-              <button class="g-btn g-btn-primary" onclick="saveApiKey('semantic_scholar','s2Key','s2StatusBadge','s2SaveMsg')"><i class="bi bi-floppy-fill"></i> Simpan</button>
+              <button class="g-btn g-btn-primary" data-click="saveApiKey" data-args='["semantic_scholar", "s2Key", "s2StatusBadge", "s2SaveMsg"]'><i class="bi bi-floppy-fill"></i> Simpan</button>
               <span id="s2SaveMsg" style="font-size:.8rem"></span>
             </div>
           </div>
@@ -367,11 +367,11 @@
               <label class="settings-label" style="font-size:.75rem;font-weight:600;color:var(--t2);margin-bottom:5px;display:block">YouTube API Key</label>
               <div style="position:relative">
                 <input class="g-input" type="password" id="ytKey" placeholder="Masukkan API key..." style="width:100%;padding-right:38px">
-                <button type="button" onclick="togglePw('ytKey','ytEye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="ytEye"></i></button>
+                <button type="button" data-click="togglePw" data-args='["ytKey", "ytEye"]' style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;font-size:.95rem"><i class="bi bi-eye" id="ytEye"></i></button>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-              <button class="g-btn g-btn-primary" onclick="saveApiKey('youtube','ytKey','ytStatusBadge','ytSaveMsg')"><i class="bi bi-floppy-fill"></i> Simpan</button>
+              <button class="g-btn g-btn-primary" data-click="saveApiKey" data-args='["youtube", "ytKey", "ytStatusBadge", "ytSaveMsg"]'><i class="bi bi-floppy-fill"></i> Simpan</button>
               <span id="ytSaveMsg" style="font-size:.8rem"></span>
             </div>
           </div>
@@ -389,7 +389,7 @@
             <span style="font-size:.78rem;color:var(--t2);white-space:nowrap">Cepat</span>
             <input type="range" id="tickerSpeedSlider" min="60" max="360" step="30" value="180"
               style="flex:1;accent-color:var(--accent);cursor:pointer"
-              oninput="updateTickerSpeed(this.value)">
+              data-input="updateTickerSpeed" data-args='["$value"]'>
             <span style="font-size:.78rem;color:var(--t2);white-space:nowrap">Lambat</span>
           </div>
           <div style="margin-top:8px;font-size:.78rem;color:var(--t3)">Durasi: <span id="tickerSpeedVal">180</span>s</div>
@@ -403,7 +403,7 @@
           <span id="rssHealthSummary" style="font-size:.77rem;color:var(--t3)">Cek koneksi ke semua ID RSS feed</span>
         </div>
         <div class="g-card-body">
-          <button class="g-btn g-btn-primary" onclick="runRssHealth()" id="rssHealthBtn" style="margin-bottom:14px">
+          <button class="g-btn g-btn-primary" data-click="runRssHealth" id="rssHealthBtn" style="margin-bottom:14px">
             <i class="bi bi-play-fill"></i> Run Health Check
           </button>
           <div id="rssHealthResult" style="display:none">
@@ -434,7 +434,7 @@
               {% for p in all_platforms %}<option>{{ p }}</option>{% endfor %}
             </select>
             <input class="g-input" id="diagKeyword" value="indonesia flood" placeholder="keyword..." style="flex:1;min-width:120px">
-            <button class="g-btn g-btn-primary" onclick="runDiag()" id="diagBtn">
+            <button class="g-btn g-btn-primary" data-click="runDiag" id="diagBtn">
               <i class="bi bi-play-fill"></i> Test
             </button>
           </div>
@@ -452,13 +452,13 @@
   <div id="tab-feedback" style="display:none">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
       <h3 style="margin:0;font-size:1rem;font-weight:700">Saran &amp; Kritik</h3>
-      <select id="fbStatusFilter" onchange="loadFeedback()" style="font-size:.82rem;padding:4px 8px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1)">
+      <select id="fbStatusFilter" data-change="loadFeedback" style="font-size:.82rem;padding:4px 8px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1)">
         <option value="">Semua</option>
         <option value="baru">Baru</option>
         <option value="dibaca">Dibaca</option>
         <option value="ditindaklanjuti">Ditindaklanjuti</option>
       </select>
-      <button onclick="loadFeedback()" style="font-size:.82rem;padding:4px 10px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1);cursor:pointer">Refresh</button>
+      <button data-click="loadFeedback" style="font-size:.82rem;padding:4px 10px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1);cursor:pointer">Refresh</button>
       <span id="fbCount" style="font-size:.8rem;color:var(--t3)"></span>
     </div>
     <div class="g-table-wrap">
@@ -482,6 +482,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>window.ALL_PLATFORMS = {{ all_platforms|tojson }};</script>
+<script type="application/json" id="allPlatformsData">{{ all_platforms|tojson }}</script>
 <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 {% endblock %}
