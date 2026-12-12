@@ -1013,6 +1013,125 @@ class CrossrefScraper(BaseScraper):
         return results
 
 
+# ─────────────────────────────────────────────────────────────
+# GitHub - repository search via REST API v3. No auth = 10 req/min.
+# ─────────────────────────────────────────────────────────────
+class GitHubScraper(BaseScraper):
+    _API = 'https://api.github.com/search/repositories'
+    _HEADERS = {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'AlyxScraper/1.0',
+    }
+
+    def scrape(self, keyword, location='', max_results=20):
+        if not keyword:
+            return []
+        self.update_status(f"[GitHub] Mencari '{keyword}'...")
+        results = []
+        try:
+            # +in:readme broadens match without hurting relevance much
+            query = quote_plus(keyword + ' in:readme')
+            url = f"{self._API}?q={query}&sort=stars&per_page={min(max_results, 30)}"
+            resp = self.session.get(url, headers=self._HEADERS, timeout=20)
+            # 403 = forbidden or rate-limit exceeded
+            if resp.status_code == 403:
+                self.update_status('[GitHub] rate limit, partial results')
+                return results
+            # Also check the rate-limit remaining header proactively
+            remaining = resp.headers.get('x-ratelimit-remaining', '1')
+            resp.raise_for_status()
+            data = resp.json()
+            for item in data.get('items', []):
+                title = item.get('full_name', '')
+                if not title:
+                    continue
+                results.append({
+                    'platform': 'GitHub',
+                    'title': title,
+                    'content': self.clean(item.get('description') or ''),
+                    'url': item.get('html_url', ''),
+                    'date': (item.get('updated_at') or '')[:16].replace('T', ' '),
+                    'source': 'GitHub',
+                    'keyword': keyword,
+                    'location': location,
+                })
+                if len(results) >= max_results:
+                    break
+            if remaining == '0':
+                self.update_status('[GitHub] rate limit, partial results')
+            else:
+                self.update_status(f"[GitHub] {len(results)} repo ditemukan")
+        except Exception as e:
+            self.update_status(f"[GitHub] Error: {str(e)[:60]}")
+        return results
+
+
+# ─────────────────────────────────────────────────────────────
+# Reddit - search via JSON API. Custom UA required by Reddit ToS.
+# If location looks like a subreddit name, restrict search to it.
+# ─────────────────────────────────────────────────────────────
+class RedditScraper(BaseScraper):
+    _HEADERS = {'User-Agent': 'AlyxScraper/1.0 (research tool)'}
+
+    def scrape(self, keyword, location='', max_results=25):
+        if not keyword:
+            return []
+        self.update_status(f"[Reddit] Mencari '{keyword}'...")
+        results = []
+        # Treat location as subreddit when it has no spaces and is short enough
+        is_subreddit = (
+            location
+            and ' ' not in location.strip()
+            and len(location.strip()) < 30
+        )
+        try:
+            if is_subreddit:
+                sub = quote(location.strip(), safe='')
+                url = (
+                    f"https://www.reddit.com/r/{sub}/search.json"
+                    f"?q={quote_plus(keyword)}&restrict_sr=1&sort=relevance&limit={min(max_results, 25)}"
+                )
+            else:
+                url = (
+                    f"https://www.reddit.com/search.json"
+                    f"?q={quote_plus(keyword)}&sort=relevance&limit={min(max_results, 25)}&t=all"
+                )
+            resp = self.session.get(url, headers=self._HEADERS, timeout=20)
+            # 403/404 = subreddit private or missing
+            if resp.status_code in (403, 404):
+                self.update_status(f"[Reddit] subreddit tidak ditemukan atau privat")
+                return []
+            resp.raise_for_status()
+            data = resp.json()
+            posts = data.get('data', {}).get('children', [])
+            for post in posts:
+                d = post.get('data', {})
+                title = d.get('title', '')
+                if not title:
+                    continue
+                created = d.get('created_utc')
+                if created:
+                    date = datetime.utcfromtimestamp(created).strftime('%Y-%m-%d %H:%M')
+                else:
+                    date = ''
+                results.append({
+                    'platform': 'Reddit',
+                    'title': title,
+                    'content': self.clean(d.get('selftext', '') or '')[:500],
+                    'url': 'https://reddit.com' + d.get('permalink', ''),
+                    'date': date,
+                    'source': 'r/' + d.get('subreddit', ''),
+                    'keyword': keyword,
+                    'location': location,
+                })
+                if len(results) >= max_results:
+                    break
+            self.update_status(f"[Reddit] {len(results)} post ditemukan")
+        except Exception as e:
+            self.update_status(f"[Reddit] Error: {str(e)[:60]}")
+        return results
+
+
 SCRAPERS = {
     'Google News': GoogleNewsScraper,
     'News Sites':  NewsSitesScraper,
@@ -1026,6 +1145,8 @@ SCRAPERS = {
     'Kaskus':      KaskusScraper,
     'Kompas':      KompasScraper,
     'Liputan6':    Liputan6Scraper,
+    'GitHub':      GitHubScraper,
+    'Reddit':      RedditScraper,
 }
 
 

@@ -48,3 +48,7 @@ DEPLOY.md
 
 # ── PythonAnywhere ─────────────────────────────────────
 *.pythonanywhere.com
+
+# ── Session files ───────────────────────────────────────
+*_session*
+*.session
