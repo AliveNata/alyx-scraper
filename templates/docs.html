@@ -44,6 +44,10 @@
       <a href="https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/" target="_blank">GDELT DOC API</a>
       <a href="https://developers.google.com/youtube/v3" target="_blank">YouTube Data API</a>
       <a href="https://trafilatura.readthedocs.io" target="_blank">trafilatura</a>
+      <a href="https://docs.github.com/en/rest/search" target="_blank">GitHub Search API</a>
+      <a href="https://api.pullpush.io" target="_blank">PullPush API (Reddit)</a>
+      <a href="https://twitterapi.io/documentation" target="_blank">TwitterAPI.io</a>
+      <a href="https://apify.com/clockworks/free-tiktok-scraper" target="_blank">Apify TikTok Scraper</a>
 
       <div class="mt-4">
         <a href="https://sociabuzz.com/alyxlabs/support" target="_blank" class="btn btn-sm w-100"><img src="/static/sociabuzz.png" alt="SociaBuzz" class="sociabuzz-icon" style="height:1.1em;width:1.1em;vertical-align:-0.2em;border-radius:3px"> Dukung AlyxLabs di Sociabuzz</a>
@@ -63,7 +67,7 @@
       <h3 class="lang-id">Fitur Utama</h3>
       <h3 class="lang-en">Main Features</h3>
       <ul class="lang-id">
-        <li><strong>12 Platform Terkurasi</strong> - Google News, News Sites, GDELT, Kompas, Liputan6, YouTube, Wikipedia, OpenAlex, Semantic Scholar, arXiv, Crossref, Kaskus</li>
+        <li><strong>17 Platform Terkurasi</strong> - Google News, News Sites, GDELT, Kompas, Liputan6, YouTube, Wikipedia, OpenAlex, Semantic Scholar, arXiv, Crossref, Kaskus, GitHub, Reddit, Threads, Twitter/X, TikTok</li>
         <li><strong>Teks Lengkap Artikel</strong> - Ambil isi artikel penuh (bukan cuma cuplikan) untuk analisis konten</li>
         <li><strong>Filter Tanggal &amp; Dedup</strong> - Rentang tanggal untuk sumber historis, hasil duplikat dibuang otomatis</li>
         <li><strong>Sitasi Otomatis</strong> - Generate sitasi APA7 dan Mendikbud langsung dari hasil scraping</li>
@@ -75,7 +79,7 @@
         <li><strong>Bilingual &amp; Light/Dark</strong> - Indonesia/English, tema terang sebagai default</li>
       </ul>
       <ul class="lang-en">
-        <li><strong>12 Curated Platforms</strong> - Google News, News Sites, GDELT, Kompas, Liputan6, YouTube, Wikipedia, OpenAlex, Semantic Scholar, arXiv, Crossref, Kaskus</li>
+        <li><strong>17 Curated Platforms</strong> - Google News, News Sites, GDELT, Kompas, Liputan6, YouTube, Wikipedia, OpenAlex, Semantic Scholar, arXiv, Crossref, Kaskus, GitHub, Reddit, Threads, Twitter/X, TikTok</li>
         <li><strong>Full Article Text</strong> - Fetch full article bodies (not just snippets) for content analysis</li>
         <li><strong>Date Filter &amp; Dedup</strong> - Date range for historical sources, duplicates removed automatically</li>
         <li><strong>Auto Citation</strong> - Generate APA7 and Mendikbud citations directly from scraping results</li>
@@ -104,8 +108,8 @@
     <!-- Platforms -->
     <div class="doc-section" id="platforms">
       <h2><i class="bi bi-grid"></i> Platform</h2>
-      <p class="lang-id">AlyxLabs mengumpulkan data dari 12 platform terkurasi berikut. Platform bisa dinyalakan/dimatikan via Admin.</p>
-      <p class="lang-en">AlyxLabs collects from these 12 curated platforms. Each can be toggled via the Admin dashboard.</p>
+      <p class="lang-id">AlyxLabs mengumpulkan data dari 17 platform terkurasi berikut. Platform bisa dinyalakan/dimatikan via Admin.</p>
+      <p class="lang-en">AlyxLabs collects from these 17 curated platforms. Each can be toggled via the Admin dashboard.</p>
       <div class="platform-grid">
         <div class="platform-item">
           <h5><img src="/static/logos/google-news.png" alt="" style="height:1.1em;width:1.1em;vertical-align:-0.2em;object-fit:contain"> Google News</h5>
@@ -166,6 +170,31 @@
           <h5><img src="/static/logos/kaskus.png" alt="" style="height:1.1em;width:1.1em;vertical-align:-0.2em;object-fit:contain"> Kaskus</h5>
           <p class="lang-id">Thread &amp; diskusi dari Kaskus.co.id via indeks pencarian. Kadang flaky.</p>
           <p class="lang-en">Threads &amp; discussions from Kaskus.co.id via search indexing. Occasionally flaky.</p>
+        </div>
+        <div class="platform-item">
+          <h5><i class="bi bi-github"></i> GitHub</h5>
+          <p class="lang-id">Repositori publik via GitHub Search API v3. Cocok untuk mencari project, library, atau referensi kode terkait topik tertentu. Gratis tanpa registrasi.</p>
+          <p class="lang-en">Public repositories via GitHub Search API v3. Good for finding projects, libraries, or code references on a topic. Free, no registration needed.</p>
+        </div>
+        <div class="platform-item">
+          <h5><i class="bi bi-reddit"></i> Reddit</h5>
+          <p class="lang-id">Post dan diskusi via PullPush API (arsip publik Reddit). Cakupan konten hingga sekitar Oktober 2026. Gratis, tanpa akun. Mendukung filter subreddit via field Lokasi.</p>
+          <p class="lang-en">Posts and discussions via PullPush API (public Reddit archive). Coverage up to around October 2026. Free, no account needed. Supports subreddit filter via the Location field.</p>
+        </div>
+        <div class="platform-item">
+          <h5><i class="bi bi-threads"></i> Threads</h5>
+          <p class="lang-id">Post dari Threads (Meta) via browser emulation. Tidak memerlukan login. Kadang lambat tergantung kondisi server Meta.</p>
+          <p class="lang-en">Posts from Threads (Meta) via browser emulation. No login required. Occasionally slow depending on Meta server conditions.</p>
+        </div>
+        <div class="platform-item">
+          <h5><i class="bi bi-twitter-x"></i> Twitter/X</h5>
+          <p class="lang-id">Tweet terbaru via TwitterAPI.io (managed service). Gratis hingga kuota starter, lalu $0.15/1.000 tweet. Menggunakan API key yang dikonfigurasi di server.</p>
+          <p class="lang-en">Recent tweets via TwitterAPI.io (managed service). Free up to the starter quota, then $0.15/1,000 tweets. Uses an API key configured on the server.</p>
+        </div>
+        <div class="platform-item">
+          <h5><i class="bi bi-tiktok"></i> TikTok</h5>
+          <p class="lang-id">Video dari TikTok via Apify managed scraper. Gratis hingga kredit $5 (sekitar 5.000 video), lalu $1/1.000 video. Cocok untuk riset tren konten.</p>
+          <p class="lang-en">Videos from TikTok via Apify managed scraper. Free up to $5 in credits (around 5,000 videos), then $1/1,000 videos. Good for content trend research.</p>
         </div>
       </div>
     </div>
@@ -291,6 +320,31 @@
 
       <div class="changelog-item">
         <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="cl-version">v3.1.0</span>
+          <span class="cl-date">Desember 2026</span>
+        </div>
+        <ul class="lang-id">
+          <li><span class="badge-new">NEW</span> <strong>GitHub</strong> - repositori publik via GitHub Search API v3, gratis tanpa registrasi</li>
+          <li><span class="badge-new">NEW</span> <strong>Reddit</strong> - post dan diskusi via PullPush API, gratis, tanpa akun, support filter subreddit</li>
+          <li><span class="badge-new">NEW</span> <strong>Threads</strong> - post Meta Threads via browser emulation, tanpa login</li>
+          <li><span class="badge-new">NEW</span> <strong>Twitter/X</strong> - tweet terbaru via TwitterAPI.io, $0.15/1.000 tweet</li>
+          <li><span class="badge-new">NEW</span> <strong>TikTok</strong> - video via Apify managed scraper, $1/1.000 video ($5 kredit gratis)</li>
+          <li><span class="badge-improve">IMPROVE</span> UI redesign - hapus glassmorphism, gradient, glow. Palette teal solid, tipografi bersih</li>
+          <li><span class="badge-improve">IMPROVE</span> Platform chip dikelompokkan: News, Academic, Social, Tools</li>
+        </ul>
+        <ul class="lang-en">
+          <li><span class="badge-new">NEW</span> <strong>GitHub</strong> - public repositories via GitHub Search API v3, free, no registration</li>
+          <li><span class="badge-new">NEW</span> <strong>Reddit</strong> - posts and discussions via PullPush API, free, no account, subreddit filter supported</li>
+          <li><span class="badge-new">NEW</span> <strong>Threads</strong> - Meta Threads posts via browser emulation, no login</li>
+          <li><span class="badge-new">NEW</span> <strong>Twitter/X</strong> - recent tweets via TwitterAPI.io, $0.15/1,000 tweets</li>
+          <li><span class="badge-new">NEW</span> <strong>TikTok</strong> - videos via Apify managed scraper, $1/1,000 videos ($5 free credits)</li>
+          <li><span class="badge-improve">IMPROVE</span> UI redesign - removed glassmorphism, gradients, glows. Solid teal palette, clean typography</li>
+          <li><span class="badge-improve">IMPROVE</span> Platform chips grouped: News, Academic, Social, Tools</li>
+        </ul>
+      </div>
+
+      <div class="changelog-item">
+        <div class="d-flex align-items-center gap-2 mb-2">
           <span class="cl-version">v3.0.0</span>
           <span class="cl-date">Oktober 2026</span>
         </div>
@@ -313,7 +367,6 @@
           <li><span class="badge-improve">IMPROVE</span> Toast notifikasi pindah ke kanan atas, loader bar 5 detik, slide animasi</li>
           <li><span class="badge-fix">FIX</span> Label tanggal email diperbarui ke "Rentang tanggal publikasi artikel"</li>
           <li><span class="badge-fix">FIX</span> Security hardening + bug fixes</li>
-          <li><span class="badge-remove">REMOVE</span> Reddit, X/Twitter, Facebook, Threads, Quora, Instagram (flaky, tidak reliable)</li>
         </ul>
         <ul class="lang-en">
           <li><span class="badge-new">NEW</span> <strong>AI analysis in email</strong> - automatic Insight, Recommendation, and Conclusion (graceful fallback if unavailable)</li>
@@ -334,7 +387,6 @@
           <li><span class="badge-improve">IMPROVE</span> Toast notification moved to top-right, 5-second loader bar, slide animation</li>
           <li><span class="badge-fix">FIX</span> Email date label updated to "Publication date range"</li>
           <li><span class="badge-fix">FIX</span> Security hardening + bug fixes</li>
-          <li><span class="badge-remove">REMOVE</span> Reddit, X/Twitter, Facebook, Threads, Quora, Instagram (flaky, unreliable)</li>
         </ul>
       </div>
 
