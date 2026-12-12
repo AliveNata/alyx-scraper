@@ -1252,7 +1252,7 @@ class TikTokScraper(BaseScraper):
         results = []
         try:
             payload = {
-                'search': [keyword],
+                'searchQueries': [keyword],
                 'resultsPerPage': min(max_results, 30),
                 'shouldDownloadCovers': False,
                 'shouldDownloadSlideshowImages': False,
