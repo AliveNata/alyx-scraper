@@ -7,6 +7,8 @@ import base64
 import json
 import tempfile
 
+from utils import safe_get
+
 
 class ImageScraper:
     def __init__(self, gui_callback=None):
@@ -30,7 +32,11 @@ class ImageScraper:
         self.update_status(f"Scraping images from: {url[:60]}...")
         images = []
         try:
-            resp = self.session.get(url, timeout=15)
+            # User-supplied URL: every redirect hop goes through the SSRF guard.
+            resp = safe_get(url, 15, session=self.session)
+            if resp is None:
+                self.update_status("URL tidak diizinkan")
+                return images
             resp.raise_for_status()
             soup = BeautifulSoup(resp.content, 'html.parser')
             img_tags = soup.find_all('img')
@@ -469,7 +475,9 @@ class ImageScraper:
 
     def download_image(self, image_url):
         try:
-            resp = self.session.get(image_url, timeout=15, stream=True)
+            resp = safe_get(image_url, 15, session=self.session, stream=True)
+            if resp is None:
+                return None
             resp.raise_for_status()
             content_type = resp.headers.get('content-type', 'image/jpeg')
             data = resp.content

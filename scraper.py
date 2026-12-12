@@ -6,11 +6,17 @@ import re
 import os
 import json
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import quote_plus, quote, urljoin
 from concurrent.futures import ThreadPoolExecutor
 
-from utils import is_safe_url
+from utils import is_safe_url, safe_get
+
+WIB = timezone(timedelta(hours=7))
+
+# Message of the RuntimeError app.py's progress callback raises when a job is cancelled.
+CANCELLED = '__CANCELLED__'
 
 _CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
 
@@ -105,7 +111,10 @@ class BaseScraper:
         if self.gui_callback:
             try:
                 self.gui_callback(msg)
-            except Exception:
+            except Exception as e:
+                # The job runner raises this to stop a cancelled job; let it through.
+                if str(e) == CANCELLED:
+                    raise
                 try:
                     self.gui_callback(msg.encode('ascii', errors='replace').decode('ascii'))
                 except Exception:
@@ -127,9 +136,27 @@ class BaseScraper:
         return text.strip()
 
     def _parse_date(self, pub_el):
-        date_str = datetime.now().strftime('%Y-%m-%d %H:%M')
+        """Return 'YYYY-MM-DD HH:MM' in WIB, or '' when the date is missing or unreadable.
+
+        '' rather than "now": the date filter keeps undated items, and a fake
+        "today" made old items look recent.
+        """
         if not pub_el:
-            return date_str
+            return ''
+        raw = pub_el.get_text().strip() if hasattr(pub_el, 'get_text') else str(pub_el).strip()
+        if not raw:
+            return ''
+        dt = None
+        try:
+            dt = parsedate_to_datetime(raw)          # RSS: 'Sat, 13 Dec 2026 01:00:00 GMT'
+        except (TypeError, ValueError, IndexError):
+            try:                                     # ISO 8601, with or without offset
+                dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+            except ValueError:
+                return ''
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(WIB)                  # naive values are taken as site-local (WIB)
+        return dt.strftime('%Y-%m-%d %H:%M')
         raw = pub_el.get_text().strip() if hasattr(pub_el, 'get_text') else str(pub_el).strip()
         for fmt in ('%a, %d %b %Y %H:%M:%S %z', '%a, %d %b %Y %H:%M:%S',
                     '%Y-%m-%dT%H:%M:%S%z', '%Y-%m-%d %H:%M:%S'):
@@ -498,7 +525,7 @@ class KompasScraper(BaseScraper):
                             'title': title,
                             'content': content[:300],
                             'url': link,
-                            'date': self._parse_date(date_el) if date_el else datetime.now().strftime('%Y-%m-%d %H:%M'),
+                            'date': self._parse_date(date_el),
                             'source': 'Kompas',
                             'keyword': keyword,
                             'location': location,
@@ -595,7 +622,7 @@ class Liputan6Scraper(BaseScraper):
                             'title': title,
                             'content': content[:300],
                             'url': link,
-                            'date': self._parse_date(date_el) if date_el else datetime.now().strftime('%Y-%m-%d %H:%M'),
+                            'date': self._parse_date(date_el),
                             'source': 'Liputan6',
                             'keyword': keyword,
                             'location': location,
@@ -1328,16 +1355,7 @@ FULLTEXT_PLATFORMS = {'Google News', 'News Sites', 'GDELT'}
 
 def _get_public(url, timeout, max_hops=5):
     """GET that re-checks the SSRF guard on every redirect hop."""
-    for _ in range(max_hops + 1):
-        if not is_safe_url(url):
-            return None
-        resp = requests.get(url, headers={'User-Agent': BROWSER_UA},
-                            timeout=timeout, allow_redirects=False)
-        if resp.is_redirect and resp.headers.get('Location'):
-            url = urljoin(url, resp.headers['Location'])
-            continue
-        return resp
-    return None
+    return safe_get(url, timeout, max_hops=max_hops, headers={'User-Agent': BROWSER_UA})
 
 
 def fetch_full_text(url, timeout=12):
@@ -1377,16 +1395,26 @@ def enrich_full_text(results, gui_callback=None, cap=40, workers=6):
     if not targets:
         return results
     done = [0]
+    stop = [False]
 
     def work(r):
+        if stop[0]:
+            return r
         r['full_text'] = fetch_full_text(r['url'])
         done[0] += 1
         if gui_callback and done[0] % 5 == 0:
-            gui_callback(f"Teks lengkap: {done[0]}/{len(targets)}")
+            try:
+                gui_callback(f"Teks lengkap: {done[0]}/{len(targets)}")
+            except Exception as e:
+                if str(e) != CANCELLED:
+                    raise
+                stop[0] = True  # queued fetches see this and skip
         return r
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         list(ex.map(work, targets))
+    if stop[0]:
+        raise RuntimeError(CANCELLED)
     if gui_callback:
         got = sum(1 for r in targets if r.get('full_text'))
         gui_callback(f"Teks lengkap selesai: {got}/{len(targets)} artikel")
@@ -1460,6 +1488,7 @@ class UnifiedScraper:
     _TRUSTED_PLATFORMS = {
         'Google News', 'GDELT', 'Reddit', 'YouTube',
         'OpenAlex', 'Semantic Scholar', 'arXiv', 'Crossref',
+        'GitHub',  # matched on README text, which the relevance check can't see
     }
 
     # Common Indonesian + English stopwords to ignore when tokenizing a keyword

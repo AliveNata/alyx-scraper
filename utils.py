@@ -1,6 +1,8 @@
 import ipaddress
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
+
+import requests
 
 
 def _blocked_ip(addr) -> bool:
@@ -25,3 +27,26 @@ def is_safe_url(url: str) -> bool:
         return True
     except (socket.gaierror, UnicodeError, ValueError, OSError):
         return False
+
+
+def safe_get(url, timeout, session=None, max_hops=5, **kwargs):
+    """GET a user-supplied URL, re-checking is_safe_url on every redirect hop.
+
+    One session for all hops, so cookies set before a redirect are kept.
+    Returns the final response, or None if any hop is blocked or there are too many.
+    """
+    sess = session or requests.Session()
+    try:
+        for _ in range(max_hops + 1):
+            if not is_safe_url(url):
+                return None
+            resp = sess.get(url, timeout=timeout, allow_redirects=False, **kwargs)
+            if resp.is_redirect and resp.headers.get('Location'):
+                url = urljoin(url, resp.headers['Location'])
+                resp.close()
+                continue
+            return resp
+        return None
+    finally:
+        if session is None:
+            sess.close()

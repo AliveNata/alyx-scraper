@@ -183,14 +183,12 @@ function setScrapingState(active){
 
 async function stopScraping(){
   if(!currentJob)return;
-  if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+  stopRequested=true;
   setStatus(currentLang==='id'?'Menghentikan...':'Stopping...',true);
   try{await fetch('/api/cancel/'+currentJob,{method:'POST',headers:{'X-Cancel-Token':currentCancelToken}});}catch(e){}
-  setTimeout(()=>{
-    showProg(false);
-    setScrapingState(false);
-    setStatus(currentLang==='id'?'Scraping dihentikan.':'Scraping stopped.');
-  },800);
+  // Keep polling: the server decides whether the job ends as cancelled or had already finished.
+  if(!pollTimer){pollTimer=setInterval(poll,2000);}
+  poll();
 }
 
 async function startScraping(){
@@ -220,6 +218,7 @@ async function startScraping(){
     currentCancelToken=d.cancel_token||'';
     setScrapingState(true);
     if(pollTimer)clearInterval(pollTimer);
+    stopRequested=false;
     pollTimer=setInterval(poll,2000);poll();
   }catch(e){setStatus('Error: '+e.message);showProg(false);setScrapingState(false);toast('Error: '+e.message,'err')}
 }
@@ -232,13 +231,13 @@ function _showNotifyToast(result, addr){
   }
 }
 
-let currentNotifyEmail='', currentCancelToken='';
+let currentNotifyEmail='', currentCancelToken='', stopRequested=false;
 async function poll(){
   if(!currentJob)return;
   try{
     const r=await fetch('/api/status/'+currentJob),j=await r.json();
     if(!j.ok)return;
-    setStatus(j.message+' ('+j.count+')',j.status==='running');
+    setStatus(stopRequested&&j.status==='running'?(currentLang==='id'?'Menghentikan...':'Stopping...'):j.message+' ('+j.count+')',j.status==='running');
     if(j.status==='finished'){
       clearInterval(pollTimer);pollTimer=null;showProg(false);
       await loadResults();

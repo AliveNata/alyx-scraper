@@ -11,6 +11,8 @@ import json
 import os
 import hmac
 import secrets
+import re
+import html as _html
 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -166,6 +168,14 @@ _is_safe_url = is_safe_url
 @app.errorhandler(413)
 def too_large(e):
     return jsonify({'error': 'File terlalu besar, maksimum 5MB'}), 413
+
+
+@app.errorhandler(429)
+def too_many(e):
+    # The frontend reads JSON from /api/*; the default HTML page made r.json() throw.
+    if request.path.startswith('/api/'):
+        return jsonify({'ok': False, 'error': 'Terlalu banyak permintaan. Coba lagi nanti.'}), 429
+    return e
 
 
 def _prune_jobs(max_age=3600, stuck_age=7200):
@@ -325,6 +335,29 @@ def _send_email_smtp(sender, password, recipient, subject, html_body, attachment
             s.sendmail(sender, recipient, msg.as_string())
 
 
+_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+
+
+def _cell_safe(v):
+    """Stop Excel/Sheets from running scraped text as a formula (CSV/XLSX injection)."""
+    if isinstance(v, str) and v.startswith(_FORMULA_PREFIXES):
+        return "'" + v
+    return v
+
+
+def _spreadsheet_rows(rows):
+    return [{k: _cell_safe(v) for k, v in r.items()} for r in rows]
+
+
+def _meta_rows_safe(meta):
+    return [(k, _cell_safe(' '.join(str(v).split()))) for k, v in _meta_rows(meta)]
+
+
+def _one_line(v):
+    """RIS is line-based: a newline inside a field would start a forged tag."""
+    return ' '.join(str(v).split())
+
+
 def _generate_export_bytes(results, meta, fmt):
     """Return (file_bytes, filename, mimetype) for the chosen export format."""
     import csv as _csv, io as _io
@@ -335,8 +368,8 @@ def _generate_export_bytes(results, meta, fmt):
     elif fmt == 'xlsx':
         import pandas as _pd
         buf = _io.BytesIO()
-        meta_df = _pd.DataFrame(_meta_rows(meta), columns=['Field', 'Value'])
-        df = _pd.DataFrame(results)
+        meta_df = _pd.DataFrame(_meta_rows_safe(meta), columns=['Field', 'Value'])
+        df = _pd.DataFrame(_spreadsheet_rows(results))
         with _pd.ExcelWriter(buf, engine='openpyxl') as writer:
             meta_df.to_excel(writer, index=False, sheet_name='Metadata')
             df.to_excel(writer, index=False, sheet_name='Hasil')
@@ -363,12 +396,12 @@ def _generate_export_bytes(results, meta, fmt):
         for r in results:
             ty = 'JOUR' if r.get('platform', '') in academic else 'NEWS'
             lines += [f'TY  - {ty}']
-            if r.get('title'):   lines.append(f"TI  - {r['title']}")
-            if r.get('source'):  lines.append(f"AU  - {r['source']}")
-            dv = r.get('date', '')
+            if r.get('title'):   lines.append(f"TI  - {_one_line(r['title'])}")
+            if r.get('source'):  lines.append(f"AU  - {_one_line(r['source'])}")
+            dv = _one_line(r.get('date', '') or '')
             if dv and len(dv) >= 4 and dv[:4].isdigit(): lines.append(f'PY  - {dv[:4]}')
             if dv: lines.append(f'DA  - {dv}')
-            if r.get('url'):     lines.append(f"UR  - {r['url']}")
+            if r.get('url'):     lines.append(f"UR  - {_one_line(r['url'])}")
             snip = r.get('content') or r.get('full_text') or ''
             if snip: lines.append(f"AB  - {' '.join(snip.split())[:500]}")
             lines += ['DP  - AlyxLabs Scraper', 'ER  - ', '']
@@ -395,7 +428,7 @@ def _generate_export_bytes(results, meta, fmt):
         writer = _csv.DictWriter(buf, fieldnames=['title','url','content','date','platform','source','keyword'], extrasaction='ignore')
         writer.writeheader()
         for r in results:
-            writer.writerow({k: r.get(k,'') for k in ['title','url','content','date','platform','source','keyword']})
+            writer.writerow({k: _cell_safe(r.get(k,'')) for k in ['title','url','content','date','platform','source','keyword']})
         return buf.getvalue().encode('utf-8-sig'), f'hasil_{stamp}.csv', 'text/csv'
 
 
@@ -487,20 +520,21 @@ def _build_scrape_email(keywords, results, fmt='csv'):
     date_range = f"{min(dates)[:10]} - {max(dates)[:10]}" if len(dates) >= 2 else (dates[0][:10] if dates else '-')
     platform_breakdown = ', '.join(f"{p} ({c})" for p, c in platform_counts.most_common(4))
 
+    def esc(s):
+        return _html.escape(str(s), quote=True) if s else ''
+
+    # Scraped values (source names, dates, titles) are untrusted: escape all of them.
     insights = []
     if top_platform:
-        insights.append(f"Platform terbanyak: <strong>{top_platform[0]}</strong> ({top_platform[1]} hasil dari {total})")
-    if top_source and top_source[0] != top_platform[0] if top_platform else True:
-        insights.append(f"Sumber teratas: <strong>{top_source[0]}</strong> ({top_source[1]} artikel)")
+        insights.append(f"Platform terbanyak: <strong>{esc(top_platform[0])}</strong> ({top_platform[1]} hasil dari {total})")
+    if top_source and (not top_platform or top_source[0] != top_platform[0]):
+        insights.append(f"Sumber teratas: <strong>{esc(top_source[0])}</strong> ({top_source[1]} artikel)")
     if len(keywords) > 1:
         insights.append(f"Rata-rata per keyword: <strong>{total // len(keywords)}</strong> hasil")
     if dates:
-        insights.append(f"Rentang tanggal publikasi artikel: <strong>{date_range}</strong>")
+        insights.append(f"Rentang tanggal publikasi artikel: <strong>{esc(date_range)}</strong>")
     if len(platform_counts) > 1:
-        insights.append(f"Distribusi platform: {platform_breakdown}")
-
-    def esc(s):
-        return str(s).replace('&','&amp;').replace('<','&lt;').replace('>','&gt;') if s else ''
+        insights.append(f"Distribusi platform: {esc(platform_breakdown)}")
 
     preview_rows = ''
     for r in results[:8]:
@@ -508,6 +542,8 @@ def _build_scrape_email(keywords, results, fmt='csv'):
         src   = esc(r.get('source', r.get('platform','')) or '')
         date  = esc((r.get('date','') or '')[:10])
         url   = r.get('url','') or ''
+        if not url.lower().startswith(('http://', 'https://')):
+            url = ''
         preview_rows += (
             f'<tr>'
             f'<td style="padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:top">'
@@ -680,7 +716,7 @@ def _send_notification(notify_email, notify_webhook, results_count, keywords,
                 'keywords': keywords,
                 'format': notify_format,
                 'results': (results or [])[:500],
-            }, timeout=10)
+            }, timeout=10, allow_redirects=False)  # a 307 would re-send the body to an unchecked host
         except Exception:
             pass
     if job_id is not None and email_ok is not None:
@@ -884,8 +920,18 @@ def admin_logout():
 
 
 # ─── Scraper API ─────────────────────────────────────────────────────
+MAX_KEYWORDS, MAX_LOCATIONS, MAX_INPUT_CHARS = 10, 5, 1000
+_EMAIL_RE = re.compile(r'^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+$')
+
+
+def _no_notify_email():
+    return not ((request.get_json(silent=True) or {}).get('notify_email') or '').strip()
+
+
 @app.route('/api/start', methods=['POST'])
 @limiter.limit("10 per minute")
+# Jobs that send email go out through our SMTP account: keep them scarce per IP.
+@limiter.limit("5 per hour", exempt_when=_no_notify_email)
 def api_start():
     payload = request.json or {}
     keywords_text = payload.get('keywords', '').strip()
@@ -906,6 +952,10 @@ def api_start():
 
     if not keywords_text or not platforms:
         return jsonify({'ok': False, 'error': 'Keywords and at least one platform required'}), 400
+    if len(keywords_text) > MAX_INPUT_CHARS or len(location_raw) > MAX_INPUT_CHARS:
+        return jsonify({'ok': False, 'error': f'Input terlalu panjang (maks {MAX_INPUT_CHARS} karakter)'}), 400
+    if notify_email and not _EMAIL_RE.match(notify_email):
+        return jsonify({'ok': False, 'error': 'Alamat email notifikasi tidak valid'}), 400
 
     keywords  = [k.strip() for k in keywords_text.split(',') if k.strip()]
     if not keywords:
@@ -914,6 +964,9 @@ def api_start():
     # Multi-location: "Jakarta, Depok" → ['Jakarta', 'Depok']
     # Empty location → [''] (general, no location filter)
     locations = [l.strip() for l in location_raw.split(',') if l.strip()] if location_raw else ['']
+    if len(keywords) > MAX_KEYWORDS or len(locations) > MAX_LOCATIONS:
+        return jsonify({'ok': False,
+                        'error': f'Maksimal {MAX_KEYWORDS} keyword dan {MAX_LOCATIONS} lokasi per job'}), 400
 
     if not _job_semaphore.acquire(blocking=False):
         return jsonify({'ok': False,
@@ -1044,12 +1097,12 @@ def api_download(job_id, fmt):
     if not data:
         return "No data", 400
 
-    df = pd.DataFrame(data)
+    df = pd.DataFrame(_spreadsheet_rows(data)) if fmt in ('csv', 'xlsx') else None
     stamp = job_id[:8]
 
     if fmt == 'csv':
         # Metadata as leading comment lines (parse with comment='#')
-        header = ''.join(f'# {k}: {v}\n' for k, v in _meta_rows(meta))
+        header = ''.join(f'# {k}: {v}\n' for k, v in _meta_rows_safe(meta))
         buf = io.StringIO()
         df.to_csv(buf, index=False)
         content = header + buf.getvalue()
@@ -1067,7 +1120,7 @@ def api_download(job_id, fmt):
                          download_name=f'alyx_{stamp}.json')
     elif fmt == 'xlsx':
         buf = io.BytesIO()
-        meta_df = pd.DataFrame(_meta_rows(meta), columns=['Field', 'Value'])
+        meta_df = pd.DataFrame(_meta_rows_safe(meta), columns=['Field', 'Value'])
         with pd.ExcelWriter(buf, engine='openpyxl') as writer:
             meta_df.to_excel(writer, index=False, sheet_name='Metadata')
             df.to_excel(writer, index=False, sheet_name='Hasil')
@@ -1109,17 +1162,17 @@ def api_download(job_id, fmt):
             ty = 'JOUR' if r.get('platform', '') in academic else 'NEWS'
             lines.append(f'TY  - {ty}')
             if r.get('title'):
-                lines.append(f"TI  - {r['title']}")
+                lines.append(f"TI  - {_one_line(r['title'])}")
             if r.get('source'):
-                lines.append(f"AU  - {r['source']}")
+                lines.append(f"AU  - {_one_line(r['source'])}")
             # Year from the first 4 chars of date when available
-            date_val = r.get('date', '')
+            date_val = _one_line(r.get('date', '') or '')
             if date_val and len(date_val) >= 4 and date_val[:4].isdigit():
                 lines.append(f'PY  - {date_val[:4]}')
             if date_val:
                 lines.append(f'DA  - {date_val}')
             if r.get('url'):
-                lines.append(f"UR  - {r['url']}")
+                lines.append(f"UR  - {_one_line(r['url'])}")
             snippet = r.get('content') or r.get('full_text') or ''
             if snippet:
                 # RIS abstract is single-line; collapse whitespace
