@@ -1067,10 +1067,12 @@ class GitHubScraper(BaseScraper):
 
 
 # ─────────────────────────────────────────────────────────────
-# Reddit - search via JSON API. Custom UA required by Reddit ToS.
-# If location looks like a subreddit name, restrict search to it.
+# Reddit via PullPush (free, no key, no proxy needed from datacenter IPs).
+# If location looks like a subreddit name (no spaces, <30 chars), restrict to it.
+# PullPush covers Reddit posts up to a few months ago; not real-time.
 # ─────────────────────────────────────────────────────────────
 class RedditScraper(BaseScraper):
+    _API = 'https://api.pullpush.io/reddit/search/submission/'
     _HEADERS = {'User-Agent': 'AlyxScraper/1.0 (research tool)'}
 
     def scrape(self, keyword, location='', max_results=25):
@@ -1078,49 +1080,44 @@ class RedditScraper(BaseScraper):
             return []
         self.update_status(f"[Reddit] Mencari '{keyword}'...")
         results = []
-        # Treat location as subreddit when it has no spaces and is short enough
         is_subreddit = (
             location
             and ' ' not in location.strip()
             and len(location.strip()) < 30
         )
         try:
+            params = {
+                'q': keyword,
+                'size': min(max_results, 25),
+                'sort': 'created_utc',
+                'order': 'desc',
+            }
             if is_subreddit:
-                sub = quote(location.strip(), safe='')
-                url = (
-                    f"https://www.reddit.com/r/{sub}/search.json"
-                    f"?q={quote_plus(keyword)}&restrict_sr=1&sort=relevance&limit={min(max_results, 25)}"
-                )
-            else:
-                url = (
-                    f"https://www.reddit.com/search.json"
-                    f"?q={quote_plus(keyword)}&sort=relevance&limit={min(max_results, 25)}&t=all"
-                )
-            resp = self.session.get(url, headers=self._HEADERS, timeout=20)
-            # 403/404 = subreddit private or missing
-            if resp.status_code in (403, 404):
-                self.update_status(f"[Reddit] subreddit tidak ditemukan atau privat")
+                params['subreddit'] = location.strip()
+            resp = self.session.get(self._API, params=params, headers=self._HEADERS, timeout=20)
+            if resp.status_code != 200:
+                self.update_status(f"[Reddit] HTTP {resp.status_code}")
                 return []
-            resp.raise_for_status()
-            data = resp.json()
-            posts = data.get('data', {}).get('children', [])
+            posts = resp.json().get('data', [])
             for post in posts:
-                d = post.get('data', {})
-                title = d.get('title', '')
+                title = post.get('title', '')
                 if not title:
                     continue
-                created = d.get('created_utc')
-                if created:
-                    date = datetime.utcfromtimestamp(created).strftime('%Y-%m-%d %H:%M')
-                else:
-                    date = ''
+                created = post.get('created_utc')
+                date = (
+                    datetime.utcfromtimestamp(float(created)).strftime('%Y-%m-%d %H:%M')
+                    if created else ''
+                )
+                link = post.get('full_link') or (
+                    f"https://reddit.com{post.get('permalink', '')}"
+                )
                 results.append({
                     'platform': 'Reddit',
-                    'title': title,
-                    'content': self.clean(d.get('selftext', '') or '')[:500],
-                    'url': 'https://reddit.com' + d.get('permalink', ''),
+                    'title': self.clean(title),
+                    'content': self.clean(post.get('selftext', '') or '')[:500],
+                    'url': link,
                     'date': date,
-                    'source': 'r/' + d.get('subreddit', ''),
+                    'source': 'r/' + post.get('subreddit', ''),
                     'keyword': keyword,
                     'location': location,
                 })
