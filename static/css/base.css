@@ -30,21 +30,9 @@
 }
 
 /* ── BACKGROUNDS ── */
-html{min-height:100%;background:linear-gradient(135deg,#f0f4ff 0%,#fafafe 100%)}
+html{min-height:100%;background:#f8faf9}
 html[data-theme="dark"]{background:#060818}
 body{min-height:100vh;background:transparent!important;color:var(--t1);font-family:'Inter',system-ui,sans-serif;margin:0}
-
-html::before{
-  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(ellipse 80% 50% at 20% 40%,rgba(15,118,110,.07) 0%,transparent 60%),
-    radial-gradient(ellipse 50% 40% at 80% 70%,rgba(13,148,136,.05) 0%,transparent 60%);
-}
-html[data-theme="dark"]::before{
-  background:
-    radial-gradient(ellipse 80% 50% at 20% 40%,rgba(15,118,110,.13) 0%,transparent 60%),
-    radial-gradient(ellipse 60% 40% at 80% 70%,rgba(13,148,136,.1) 0%,transparent 60%);
-}
 @keyframes heartbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.3)}28%{transform:scale(1)}42%{transform:scale(1.2)}70%{transform:scale(1)}}
 .heart-beat{display:inline-block;animation:heartbeat 1.8s ease-in-out infinite;transform-origin:center}
 
@@ -73,8 +61,7 @@ html[data-theme="dark"]::before{
 .alyx-brand-name{font-size:1.05rem;font-weight:800}
 .alyx-brand-sub{font-size:0.58rem;letter-spacing:0.09em;color:var(--t1);opacity:.5;font-weight:600;text-transform:uppercase}
 [data-theme="dark"] .alyx-brand-name{
-  background:linear-gradient(135deg,#fff 0%,#2dd4bf 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  color:#e2e8f0;
 }
 [data-theme="dark"] .alyx-brand-sub{-webkit-text-fill-color:#2dd4bf;color:#2dd4bf;opacity:.7}
 [data-theme="dark"] .alyx-brand i{-webkit-text-fill-color:#2dd4bf}
@@ -135,8 +122,7 @@ html[data-theme="dark"]::before{
 .alyx-foot-tagline{font-size:.79rem;color:var(--t3)}
 [data-theme="dark"] .alyx-foot-tagline{color:var(--t2)}
 [data-theme="dark"] .alyx-foot-brand-title{
-  background:linear-gradient(135deg,#fff 0%,#2dd4bf 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  color:#e2e8f0;
 }
 [data-theme="dark"] .alyx-foot-brand-sub{color:#2dd4bf;-webkit-text-fill-color:#2dd4bf;opacity:.7}
 .alyx-foot-center{text-align:center}
