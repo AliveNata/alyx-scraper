@@ -91,15 +91,7 @@ def _security_headers(resp):
 
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.json')
 
-_DEFAULT_CONFIG = {
-    'twitter': {
-        'use_twikit': False,
-        'nitter_instances': [
-            'https://nitter.privacydev.net',
-            'https://nitter.poast.org'
-        ]
-    }
-}
+_DEFAULT_CONFIG = {}
 
 # Single lock for all config.json reads and writes so concurrent requests
 # cannot interleave a partial write with a read.
@@ -1427,8 +1419,10 @@ def api_admin_settings_get():
     cfg = load_config()
     em = cfg.get('email', {})
     ak = cfg.get('api_keys', {})
+    public = {k: v for k, v in cfg.items()
+              if k not in ('admin_password', 'reset_token', 'twitter', 'reddit', 'instagram')}
     return jsonify({'ok': True, 'config': {
-        **cfg,
+        **public,
         'email': {**em, 'gmail_app_password': '***' if em.get('gmail_app_password') else ''},
         'api_keys': {k: ('***' if v else '') for k, v in ak.items()},
     }})
@@ -1459,20 +1453,6 @@ def api_admin_settings_post():
                 cfg['api_keys'][k] = ak[k].strip()
     if 'platforms_disabled' in data:
         cfg['platforms_disabled'] = [p for p in (data.get('platforms_disabled') or []) if p in SCRAPERS]
-    if 'twitter' in data:
-        tw = data['twitter']
-        cfg.setdefault('twitter', {})
-        if 'use_twikit' in tw:
-            cfg['twitter']['use_twikit'] = bool(tw['use_twikit'])
-        if 'nitter_instances' in tw:
-            cfg['twitter']['nitter_instances'] = [s.strip() for s in (tw['nitter_instances'] or []) if s.strip()]
-    if 'reddit' in data:
-        rd = data['reddit']
-        cfg.setdefault('reddit', {})
-        if 'client_id' in rd:
-            cfg['reddit']['client_id'] = rd['client_id'].strip()
-        if 'client_secret' in rd:
-            cfg['reddit']['client_secret'] = rd['client_secret'].strip()
     save_config(cfg)
     return jsonify({'ok': True})
 

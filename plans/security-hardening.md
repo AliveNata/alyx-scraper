@@ -18,8 +18,8 @@ Source: Miruku audit (Desember 2026)
 - Putaran 1 DEPLOYED 13-Des (commit 610d79f), `threads_lib.py` lama di VPS dipindah ke `/root/threads_lib.py.bak`, `config.json` sudah chmod 600.
 - Putaran 2: CSP dicek di `/`, `/docs`, `/admin` (login page) - semua resource di dalam policy, tidak ada fetch ke domain luar. Header diganti jadi `Content-Security-Policy` (enforce). Perlu commit + deploy.
 - Putaran 2 DEPLOYED 13-Des (commit ed6165c), CSP enforce. Diverifikasi live: halaman utama, docs, dashboard admin (Chart.js lolos SRI+CSP), tab Settings/Feedback 200, POST admin via halaman 200 dan tanpa header 403. SELESAI.
-- Opsional: nginx juga mengirim X-Frame-Options (SAMEORIGIN), X-Content-Type-Options, Referrer-Policy, jadi header dobel. Hapus dari config nginx supaya cuma app yang set.
-- Temuan lain, belum dikerjakan: panel Instagram di admin (admin.js/admin.html) memanggil `/api/admin/*instagram*` yang sudah tidak ada di backend.
+- Rapih-rapih (siap di lokal, belum deploy): hapus 23 fungsi mati di admin.js (Twitter/Nitter/twikit, Instagram, Reddit OAuth, saver key lama, loadPlatformStatus), dropdown Scraper Diagnostics diisi dari SCRAPERS via Jinja, backend buang cabang settings `twitter`/`reddit` + _DEFAULT_CONFIG Nitter, GET /api/admin/settings tidak lagi mengirim admin_password/reset_token/twitter/reddit/instagram.
+- Nginx: hapus 3 `add_header` di /etc/nginx/sites-available/alyx-scraper (dobel dengan app). Perintah dijalankan user.
 
 ## Findings
 

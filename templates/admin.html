@@ -430,15 +430,7 @@
         <div class="g-card-body">
           <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
             <select class="g-select" id="diagPlatform" style="flex:1;min-width:140px">
-              <option>Google News</option>
-              <option>News Sites</option>
-              <option>Reddit</option>
-              <option>Kaskus</option>
-              <option>X/Twitter</option>
-              <option>Quora</option>
-              <option>Instagram</option>
-              <option>Facebook</option>
-              <option>Threads</option>
+              {% for p in all_platforms %}<option>{{ p }}</option>{% endfor %}
             </select>
             <input class="g-input" id="diagKeyword" value="indonesia flood" placeholder="keyword..." style="flex:1;min-width:120px">
             <button class="g-btn g-btn-primary" onclick="runDiag()" id="diagBtn">
