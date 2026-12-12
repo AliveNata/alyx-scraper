@@ -1133,127 +1133,38 @@ class RedditScraper(BaseScraper):
 
 
 class ThreadsScraper(BaseScraper):
-    _BASE = 'https://www.threads.com'
-    _APP_ID = '238260118697367'
-    _FLAGS_ON = (
-        'BarcelonaHasGhostPostNullStateStringrelayprovider',
-        'BarcelonaHasDearAlgoConsumptionrelayprovider',
-        'BarcelonaHasPodcastConsumptionrelayprovider',
-        'BarcelonaHasCommunitiesrelayprovider',
-        'IsTagIndicatorEnabledrelayprovider',
-        'BarcelonaHasGhostPostConsumptionrelayprovider',
-        'BarcelonaOptionalCookiesEnabledrelayprovider',
-        'BarcelonaQuotedPostUFIEnabledrelayprovider',
-        'BarcelonaHasTopicTagsrelayprovider',
-    )
-    _FLAGS_OFF = (
-        'BarcelonaIsLoggedInrelayprovider',
-        'BarcelonaHasProfileSelfReplyContextrelayprovider',
-        'BarcelonaIsReplyApprovalEnabledrelayprovider',
-        'BarcelonaHasEventBadgerelayprovider',
-        'BarcelonaIsReplyApprovalsConsumptionEnabledrelayprovider',
-        'BarcelonaIsSearchDiscoveryEnabledrelayprovider',
-        'BarcelonaHasGameScoreSharerelayprovider',
-        'BarcelonaHasMusicrelayprovider',
-        'BarcelonaHasSelfThreadCountrelayprovider',
-        'BarcelonaHasDeepDiverelayprovider',
-        'BarcelonaHasSpoilerStylingInforelayprovider',
-        'BarcelonaHasGhostPostEmojiActivationrelayprovider',
-        'BarcelonaHasDearAlgoWebProductionrelayprovider',
-        'BarcelonaIsCrawlerrelayprovider',
-        'BarcelonaHasDisplayNamesrelayprovider',
-        'BarcelonaHasCommunityTopContributorsrelayprovider',
-        'BarcelonaCanSeeSponsoredContentrelayprovider',
-        'BarcelonaShouldShowFediverseM075Featuresrelayprovider',
-        'BarcelonaImplicitTrendsGKrelayprovider',
-        'BarcelonaIsInternalUserrelayprovider',
-    )
-
-    def _headers(self):
-        flags = {f: True for f in self._FLAGS_ON}
-        flags.update({f: False for f in self._FLAGS_OFF})
-        return {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'X-IG-App-ID': self._APP_ID,
-            'X-FB-Friendly-Name': 'BarcelonaSearchResultsQuery',
-            'X-ASBD-ID': '129477',
-            'Accept': '*/*',
-            'Sec-Fetch-Site': 'same-origin',
-        }
-
     def scrape(self, keyword, location='', max_results=25):
         if not keyword:
             return []
         self.update_status(f"[Threads] Mencari '{keyword}'...")
         results = []
         try:
-            import re as _re, json as _json
-            params = {'q': keyword, 'serp_type': 'default'}
-            url = f"{self._BASE}/api/graphql"
-            flags = {f: True for f in self._FLAGS_ON}
-            flags.update({f: False for f in self._FLAGS_OFF})
-            from curl_cffi import requests as cffi_requests
-            search_url = f"{self._BASE}/search?q={quote_plus(keyword)}&serp_type=default"
-            resp = cffi_requests.get(
-                search_url,
-                headers=self._headers(),
-                timeout=20,
-                impersonate='chrome124',
-            )
-            if resp.status_code != 200:
-                self.update_status(f"[Threads] HTTP {resp.status_code}")
-                return []
-            json_re = _re.compile(r'<script\b[^>]*type="application/json"[^>]*>(.*?)</script>', _re.DOTALL)
-            blobs = []
-            for raw in json_re.findall(resp.text):
-                try:
-                    blobs.append(_json.loads(raw))
-                except Exception:
-                    continue
-
-            def walk(node):
-                if isinstance(node, dict):
-                    yield node
-                    node = list(node.values())
-                if isinstance(node, list):
-                    for v in node:
-                        yield from walk(v)
-
-            MEDIA = {1: 'image', 2: 'video', 8: 'carousel', 19: 'text'}
-            seen = set()
-            for blob in blobs:
-                for node in walk(blob):
-                    pk = node.get('pk') or node.get('id')
-                    code = node.get('code')
-                    text = (node.get('caption') or {}).get('text') or node.get('text', '')
-                    if not (pk and code and text):
-                        continue
-                    if pk in seen:
-                        continue
-                    seen.add(pk)
-                    ts = node.get('taken_at') or node.get('device_timestamp')
-                    date = datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d %H:%M') if ts else ''
-                    user = node.get('user') or {}
-                    username = user.get('username', '')
-                    results.append({
-                        'platform': 'Threads',
-                        'title': self.clean(text)[:120],
-                        'content': self.clean(text)[:500],
-                        'url': f"https://www.threads.com/@{username}/post/{code}",
-                        'date': date,
-                        'source': f"@{username}",
-                        'keyword': keyword,
-                        'location': location,
-                    })
-                    if len(results) >= max_results:
-                        break
-                if len(results) >= max_results:
-                    break
+            import sys, os
+            scraper_dir = os.path.dirname(os.path.abspath(__file__))
+            if scraper_dir not in sys.path:
+                sys.path.insert(0, scraper_dir)
+            from threads_lib import Threads, ScrapeError as ThreadsScrapeError
+            threads = Threads()
+            posts = threads.search(keyword, limit=min(max_results, 25))
+            for post in posts:
+                text = post.get('text', '') or ''
+                username = post.get('username', '')
+                code = post.get('code', '')
+                date_raw = post.get('created_at', '')
+                date = date_raw[:16].replace('T', ' ') if date_raw else ''
+                results.append({
+                    'platform': 'Threads',
+                    'title': self.clean(text)[:120],
+                    'content': self.clean(text)[:500],
+                    'url': post.get('url') or f"https://www.threads.com/@{username}/post/{code}",
+                    'date': date,
+                    'source': f"@{username}",
+                    'keyword': keyword,
+                    'location': location,
+                })
             self.update_status(f"[Threads] {len(results)} post ditemukan")
-        except ImportError:
-            self.update_status('[Threads] curl_cffi tidak tersedia')
         except Exception as e:
-            self.update_status(f"[Threads] Error: {str(e)[:60]}")
+            self.update_status(f"[Threads] Error: {str(e)[:80]}")
         return results
 
 
