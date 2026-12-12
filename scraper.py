@@ -1165,6 +1165,70 @@ class ThreadsScraper(BaseScraper):
         return results
 
 
+# Twitter/X via TwitterAPI.io (zero-cookie, managed service).
+# API key stored in config.json under api_keys.twitter_api_io,
+# or env var TWITTER_API_IO_KEY.
+# ─────────────────────────────────────────────────────────────
+class TwitterScraper(BaseScraper):
+    _API = 'https://api.twitterapi.io/twitter/tweet/advanced_search'
+
+    def scrape(self, keyword, location='', max_results=20):
+        if not keyword:
+            return []
+        key = (
+            _load_scraper_config().get('api_keys', {}).get('twitter_api_io', '').strip()
+            or os.environ.get('TWITTER_API_IO_KEY', '')
+        )
+        if not key:
+            self.update_status('[Twitter] API key belum dikonfigurasi')
+            return []
+        self.update_status(f"[Twitter] Mencari '{keyword}'...")
+        results = []
+        try:
+            query = keyword
+            if location:
+                query += f' {location}'
+            params = {
+                'query': query,
+                'queryType': 'Latest',
+                'count': min(max_results, 20),
+            }
+            resp = self.session.get(
+                self._API,
+                params=params,
+                headers={'X-API-Key': key},
+                timeout=20,
+            )
+            if resp.status_code == 401:
+                self.update_status('[Twitter] API key tidak valid')
+                return []
+            resp.raise_for_status()
+            tweets = resp.json().get('tweets', [])
+            for t in tweets:
+                author = t.get('author', {})
+                username = author.get('userName', '') or author.get('name', '')
+                created = t.get('createdAt', '')
+                date = created[:16].replace('T', ' ') if created else ''
+                text = t.get('text', '')
+                url = t.get('url', '') or f"https://x.com/{username}/status/{t.get('id', '')}"
+                results.append({
+                    'platform': 'Twitter',
+                    'title': self.clean(text)[:120],
+                    'content': self.clean(text)[:500],
+                    'url': url,
+                    'date': date,
+                    'source': f'@{username}',
+                    'keyword': keyword,
+                    'location': location,
+                })
+                if len(results) >= max_results:
+                    break
+            self.update_status(f"[Twitter] {len(results)} tweet ditemukan")
+        except Exception as e:
+            self.update_status(f"[Twitter] Error: {str(e)[:60]}")
+        return results
+
+
 SCRAPERS = {
     'Google News': GoogleNewsScraper,
     'News Sites':  NewsSitesScraper,
@@ -1181,6 +1245,7 @@ SCRAPERS = {
     'GitHub':      GitHubScraper,
     'Reddit':      RedditScraper,
     'Threads':     ThreadsScraper,
+    'Twitter':     TwitterScraper,
 }
 
 
