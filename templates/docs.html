@@ -16,6 +16,17 @@
 
 {% block content %}
 <div class="container py-4">
+<nav class="docs-mnav d-md-none" aria-label="Docs">
+  <a href="#overview">Overview</a>
+  <a href="#platforms">Platform</a>
+  <a href="#image-scraper">Image Scraper</a>
+  <a href="#export">Export</a>
+  <a href="#citation" data-i18n="doc_citation">Sitasi</a>
+  <a href="#notifications" data-i18n="doc_notif">Notifikasi</a>
+  <a href="#changelog">Changelog</a>
+  <a href="#new-features" data-i18n="doc_newfeat">Fitur Baru</a>
+  <a href="#feedback" data-i18n="doc_feedback">Saran &amp; Kritik</a>
+</nav>
 <div class="row">
 
   <!-- Sidebar -->
@@ -46,7 +57,7 @@
       <a href="https://trafilatura.readthedocs.io" target="_blank">trafilatura</a>
 
       <div class="mt-4">
-        <a href="https://sociabuzz.com/alyxlabs/support" target="_blank" class="btn btn-sm w-100"><img src="/static/sociabuzz.png" alt="SociaBuzz" class="sociabuzz-icon" style="height:1.1em;width:1.1em;vertical-align:-0.2em;border-radius:3px"> Dukung AlyxLabs di Sociabuzz</a>
+        <a href="https://sociabuzz.com/alyxlabs/support" target="_blank" rel="noopener" class="sidebar-support" title="Sociabuzz"><img src="/static/sociabuzz.png" alt="" class="sociabuzz-icon"><span data-i18n="footer_donate">Dukung AlyxLabs</span></a>
       </div>
     </div>
   </div>
@@ -174,13 +185,13 @@
         </div>
         <div class="platform-item">
           <h5><i class="bi bi-reddit"></i> Reddit</h5>
-          <p class="lang-id">Post dan diskusi via PullPush API (arsip publik Reddit). Cakupan konten hingga sekitar Oktober 2026. Gratis, tanpa akun. Untuk membatasi ke satu subreddit, isi Lokasi dengan <code>r/nama</code>, misalnya <code>r/indonesia</code>.</p>
-          <p class="lang-en">Posts and discussions via PullPush API (public Reddit archive). Coverage up to around October 2026. Free, no account needed. To limit results to one subreddit, put <code>r/name</code> in Location, for example <code>r/indonesia</code>.</p>
+          <p class="lang-id">Post dan diskusi (arsip publik Reddit). Untuk mempersempit cakupan konten, isi Lokasi dengan <code>r/nama</code>, misalnya <code>r/indonesia</code>.</p>
+          <p class="lang-en">Posts and discussions (public Reddit archive). To narrow the content scope, put <code>r/name</code> in Location, for example <code>r/indonesia</code>.</p>
         </div>
         <div class="platform-item">
           <h5><i class="bi bi-threads"></i> Threads</h5>
-          <p class="lang-id">Post dari Threads (Meta) via browser emulation. Tidak memerlukan login. Kadang lambat tergantung kondisi server Meta.</p>
-          <p class="lang-en">Posts from Threads (Meta) via browser emulation. No login required. Occasionally slow depending on Meta server conditions.</p>
+          <p class="lang-id">Post dari Threads (Meta) via browser emulation. Kadang lambat tergantung kondisi server Meta.</p>
+          <p class="lang-en">Posts from Threads (Meta) via browser emulation. Occasionally slow depending on Meta server conditions.</p>
         </div>
         <div class="platform-item">
           <h5><i class="bi bi-twitter-x"></i> Twitter/X</h5>
@@ -327,6 +338,9 @@
           <li><span class="badge-new">NEW</span> <strong>TikTok</strong> - temukan konten, kreator, dan hashtag yang sedang tren di platform video pendek</li>
           <li><span class="badge-improve">IMPROVE</span> UI redesign - hapus glassmorphism, gradient, glow. Palette teal solid, tipografi bersih</li>
           <li><span class="badge-improve">IMPROVE</span> Platform chip dikelompokkan: News, Academic, Social, Tools</li>
+          <li><span class="badge-improve">IMPROVE</span> Tampilan HP dan tablet - jarak tepi rapi, hasil scraping tampil per blok tanpa geser ke samping, tombol lebih mudah diketuk</li>
+          <li><span class="badge-improve">IMPROVE</span> Docs - menu seksi di bagian atas layar HP, footer tersusun rata kiri</li>
+          <li><span class="badge-improve">IMPROVE</span> Admin di HP - tab, statistik, dan log audit tampil utuh tanpa terpotong</li>
         </ul>
         <ul class="lang-en">
           <li><span class="badge-new">NEW</span> <strong>GitHub</strong> - public repositories, no registration needed</li>
@@ -336,6 +350,9 @@
           <li><span class="badge-new">NEW</span> <strong>TikTok</strong> - discover trending content, creators, and hashtags from the short-video platform</li>
           <li><span class="badge-improve">IMPROVE</span> UI redesign - removed glassmorphism, gradients, glows. Solid teal palette, clean typography</li>
           <li><span class="badge-improve">IMPROVE</span> Platform chips grouped: News, Academic, Social, Tools</li>
+          <li><span class="badge-improve">IMPROVE</span> Phone and tablet layout - proper side margins, results shown as stacked blocks with no sideways scrolling, larger tap targets</li>
+          <li><span class="badge-improve">IMPROVE</span> Docs - section menu at the top on phones, left-aligned footer</li>
+          <li><span class="badge-improve">IMPROVE</span> Admin on phones - tabs, stats, and audit log fit the screen without being cut off</li>
         </ul>
       </div>
 
