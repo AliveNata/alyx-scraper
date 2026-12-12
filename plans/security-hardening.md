@@ -15,9 +15,10 @@ Source: Miruku audit (Desember 2026)
 ## Status (13-Des-2026)
 
 - Putaran 1 SELESAI di repo lokal, dites di salinan VPS: S-1..S-10 semua dikerjakan (S-6 dan S-9 tidak jadi ditunda), plus `threads_lib.py` masuk repo, `curl_cffi` di requirements, file sisa PythonAnywhere masuk `.gitignore`.
-- CSP masih `Content-Security-Policy-Report-Only` di `app.py` (`_security_headers`).
-- Belum: user commit + deploy putaran 1. Di VPS, pindahkan `threads_lib.py` yang untracked keluar repo dulu sebelum `git pull`, lalu `chmod 600 config.json`.
-- Putaran 2 (setelah deploy): cek console CSP di `/`, `/docs`, `/admin`; kalau bersih ganti header jadi `Content-Security-Policy`. Tes simpan setting di admin (perlu login).
+- Putaran 1 DEPLOYED 13-Des (commit 610d79f), `threads_lib.py` lama di VPS dipindah ke `/root/threads_lib.py.bak`, `config.json` sudah chmod 600.
+- Putaran 2: CSP dicek di `/`, `/docs`, `/admin` (login page) - semua resource di dalam policy, tidak ada fetch ke domain luar. Header diganti jadi `Content-Security-Policy` (enforce). Perlu commit + deploy.
+- Masih belum: tes simpan setting di admin dashboard (perlu login), sekalian cek Chart.js di dashboard lolos SRI + CSP.
+- Opsional: nginx juga mengirim X-Frame-Options (SAMEORIGIN), X-Content-Type-Options, Referrer-Policy, jadi header dobel. Hapus dari config nginx supaya cuma app yang set.
 - Temuan lain, belum dikerjakan: panel Instagram di admin (admin.js/admin.html) memanggil `/api/admin/*instagram*` yang sudah tidak ada di backend.
 
 ## Findings
