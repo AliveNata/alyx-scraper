@@ -1229,6 +1229,73 @@ class TwitterScraper(BaseScraper):
         return results
 
 
+# TikTok via Apify clockworks/free-tiktok-scraper (managed, $1/1k results).
+# API token stored in config.json under api_keys.apify,
+# or env var APIFY_TOKEN.
+# Runs the actor synchronously with a 60s timeout per request.
+# ─────────────────────────────────────────────────────────────
+class TikTokScraper(BaseScraper):
+    _ACTOR = 'clockworks~free-tiktok-scraper'
+    _API   = f'https://api.apify.com/v2/acts/{_ACTOR}/run-sync-get-dataset-items'
+
+    def scrape(self, keyword, location='', max_results=20):
+        if not keyword:
+            return []
+        token = (
+            _load_scraper_config().get('api_keys', {}).get('apify', '').strip()
+            or os.environ.get('APIFY_TOKEN', '')
+        )
+        if not token:
+            self.update_status('[TikTok] API token belum dikonfigurasi')
+            return []
+        self.update_status(f"[TikTok] Mencari '{keyword}'...")
+        results = []
+        try:
+            payload = {
+                'search': [keyword],
+                'resultsPerPage': min(max_results, 30),
+                'shouldDownloadCovers': False,
+                'shouldDownloadSlideshowImages': False,
+                'shouldDownloadSubtitles': False,
+                'shouldDownloadVideos': False,
+            }
+            resp = self.session.post(
+                self._API,
+                json=payload,
+                params={'token': token, 'timeout': 60, 'memory': 256},
+                timeout=90,
+            )
+            if resp.status_code == 401:
+                self.update_status('[TikTok] API token tidak valid')
+                return []
+            resp.raise_for_status()
+            items = resp.json()
+            for item in items:
+                text = item.get('text', '') or item.get('desc', '') or ''
+                author = item.get('authorMeta', {}) or {}
+                username = author.get('name', '') or item.get('author', {}).get('uniqueId', '')
+                video_id = item.get('id', '')
+                url = item.get('webVideoUrl', '') or f"https://www.tiktok.com/@{username}/video/{video_id}"
+                created = item.get('createTimeISO', '') or ''
+                date = created[:16].replace('T', ' ') if created else ''
+                results.append({
+                    'platform': 'TikTok',
+                    'title': self.clean(text)[:120],
+                    'content': self.clean(text)[:500],
+                    'url': url,
+                    'date': date,
+                    'source': f'@{username}',
+                    'keyword': keyword,
+                    'location': location,
+                })
+                if len(results) >= max_results:
+                    break
+            self.update_status(f"[TikTok] {len(results)} video ditemukan")
+        except Exception as e:
+            self.update_status(f"[TikTok] Error: {str(e)[:60]}")
+        return results
+
+
 SCRAPERS = {
     'Google News': GoogleNewsScraper,
     'News Sites':  NewsSitesScraper,
@@ -1246,6 +1313,7 @@ SCRAPERS = {
     'Reddit':      RedditScraper,
     'Threads':     ThreadsScraper,
     'Twitter':     TwitterScraper,
+    'TikTok':      TikTokScraper,
 }
 
 
