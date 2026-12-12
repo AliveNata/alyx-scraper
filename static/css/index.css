@@ -98,6 +98,7 @@ input.ifield:focus{border-color:rgba(15,118,110,.5);box-shadow:0 0 0 3px rgba(15
   transition:background-color .15s ease,border-color .15s ease,color .15s ease;user-select:none;
 }
 .chip input{display:none}
+.chip-disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 
 /* Chip active - light */
 .chip.cat-n.active{border-color:#ef4444;background:rgba(239,68,68,.08);color:#dc2626}
