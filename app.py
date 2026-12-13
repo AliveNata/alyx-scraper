@@ -33,7 +33,7 @@ import requests as _requests
 from scraper import UnifiedScraper, SCRAPERS
 from utils import is_safe_url
 from image_scraper_module import ImageScraper
-from database import (log_audit, get_audit_logs, get_usage_stats, get_top_keywords,
+from database import (get_db, log_audit, get_audit_logs, get_usage_stats, get_top_keywords,
                        get_top_platforms, get_summary_stats,
                        submit_feedback, get_feedback, update_feedback_status)
 
@@ -750,6 +750,25 @@ def _send_notification(notify_email, notify_webhook, results_count, keywords,
 
 
 # ─── Pages ───────────────────────────────────────────────────────────
+@app.route('/healthz')
+@limiter.exempt
+def healthz():
+    """Uptime probe: 200 when the app answers and the SQLite DB opens, 503 otherwise.
+    Returns no details so it leaks nothing to the public."""
+    try:
+        conn = get_db()
+        try:
+            conn.execute('SELECT 1').fetchone()
+        finally:
+            conn.close()
+        resp = jsonify(ok=True)
+    except Exception:
+        resp = jsonify(ok=False)
+        resp.status_code = 503
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @app.route('/')
 def index():
     return render_template('index.html', enabled_platforms=enabled_platforms())
