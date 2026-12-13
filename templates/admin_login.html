@@ -25,7 +25,7 @@
     </div>
     {% endif %}
 
-    <form method="POST" action="/admin/login">
+    <form method="POST" action="{{ url_for('admin_login_post') }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <div class="login-group">
         <label class="login-label" for="password" data-i18n="login_pw_label">Password</label>

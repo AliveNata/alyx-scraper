@@ -43,6 +43,9 @@ app = Flask(__name__, static_folder='static', template_folder='templates')
 # x_host stays 0: nginx passes the client's X-Forwarded-Host through untouched.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
 PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', 'https://scraper.alyxlabs.tech').rstrip('/')
+# Admin pages live under this prefix. Set ADMIN_PATH in the server environment so the
+# real URL stays out of the public repo; '/admin' is only the local-dev default.
+ADMIN_PATH = '/' + (os.environ.get('ADMIN_PATH', 'admin').strip().strip('/') or 'admin')
 
 
 # Cache busting: url_for('static', ...) gets ?v=<file mtime>, so a deploy that
@@ -804,14 +807,7 @@ def privacy():
     return render_template('privacy.html')
 
 
-@app.route('/alyx-control-panel')
-@app.route('/alyx-control-panel/login')
-@app.route('/alyx-control-panel/dashboard')
-def admin_legacy_redirect():
-    return redirect(url_for('admin_login'), 301)
-
-
-@app.route('/admin')
+@app.route(ADMIN_PATH)
 def admin_login():
     if session.get('admin_auth'):
         return redirect(url_for('admin_dashboard'))
@@ -836,7 +832,7 @@ def _password_ok(pw, cfg):
     return bool(env_pw) and hmac.compare_digest(pw, env_pw)
 
 
-@app.route('/admin/login', methods=['POST'])
+@app.route(f'{ADMIN_PATH}/login', methods=['POST'])
 @limiter.limit("5 per 15 minutes")
 def admin_login_post():
     if not _csrf_ok():
@@ -857,7 +853,7 @@ def admin_login_post():
     return render_template('admin_login.html', error='Password salah. Coba lagi.')
 
 
-@app.route('/admin/dashboard')
+@app.route(f'{ADMIN_PATH}/dashboard')
 def admin_dashboard():
     if not session.get('admin_auth'):
         return redirect(url_for('admin_login'))
@@ -880,7 +876,7 @@ def _expire_stale_admin_session():
         session.clear()
 
 
-@app.route('/admin/reset-password')
+@app.route(f'{ADMIN_PATH}/reset-password')
 def admin_reset_password():
     token = request.args.get('token', '')
     # Validate token exists and not expired
@@ -893,7 +889,7 @@ def admin_reset_password():
     return render_template('reset_password.html', token=token, valid=valid)
 
 
-@app.route('/admin/reset-password', methods=['POST'])
+@app.route(f'{ADMIN_PATH}/reset-password', methods=['POST'])
 def admin_reset_password_post():
     if not _csrf_ok():
         return render_template('reset_password.html', token='', valid=False,
@@ -951,7 +947,7 @@ def api_forgot_password():
     save_config(cfg)
 
     # Never build this from the request: Host/X-Forwarded-Host are client-controlled.
-    reset_url = f"{PUBLIC_BASE_URL}/admin/reset-password?token={token}"
+    reset_url = f"{PUBLIC_BASE_URL}{ADMIN_PATH}/reset-password?token={token}"
 
     try:
         subject = 'Reset Password - AlyxLabs Admin'
@@ -998,7 +994,7 @@ def api_forgot_password():
         return jsonify({'ok': False, 'error': 'Email gagal dikirim.'}), 500
 
 
-@app.route('/admin/logout')
+@app.route(f'{ADMIN_PATH}/logout')
 def admin_logout():
     session.pop('admin_auth', None)
     return redirect(url_for('admin_login'))

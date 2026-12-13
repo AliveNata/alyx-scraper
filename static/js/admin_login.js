@@ -39,8 +39,8 @@ async function sendForgotPassword(){
       const notConfigured = j.error && j.error.includes('belum dikonfigurasi');
       msgEl.innerHTML = notConfigured
         ? (lang === 'id'
-            ? 'Email belum dikonfigurasi. <a href="/admin/dashboard" style="color:#6366f1">Buka Admin > Settings > Email Config</a>'
-            : 'Email not configured. <a href="/admin/dashboard" style="color:#6366f1">Open Admin > Settings > Email Config</a>')
+            ? 'Email belum dikonfigurasi. Atur di Admin > Settings > Email Config.'
+            : 'Email not configured. Set it in Admin > Settings > Email Config.')
         : (j.error || 'Terjadi kesalahan');
       toast.style.borderColor = 'rgba(239,68,68,.4)';
     }
