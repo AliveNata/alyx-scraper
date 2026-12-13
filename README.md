@@ -71,6 +71,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 - Rate limit per IP lewat flask-limiter
 - Di server produksi, user aplikasi diblokir firewall dari alamat localhost dan jaringan privat
 - `GET /healthz` mengembalikan `{"ok": true}` (200) kalau database bisa dibaca, `503` kalau tidak. Dipakai untuk uptime monitor
+- Retensi data: setelah 90 hari, IP di log pemakaian diganti kode samaran (HMAC dari `SECRET_KEY`) dan user agent dihapus. IP di masukan dihapus setelah 90 hari, masukan yang sudah ditanggapi dihapus setelah 1 tahun. Berjalan otomatis sekali sehari (`purge_personal_data` di `database.py`)
 - `deploy/scraper-backup.sh` membackup `alivyx.db` dan `config.json` setiap hari, disimpan 14 hari. Cara restore ada di header script
 
 ---
@@ -98,7 +99,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 - Footer baru, OG image dan meta untuk 17 platform
 - Versi aset otomatis (`?v=` dari waktu ubah file) supaya browser tidak memakai CSS/JS lama
 
-**Baru:** halaman Kebijakan Privasi (`/privacy`), endpoint `/healthz`, backup harian.
+**Baru:** halaman Kebijakan Privasi (`/privacy`), retensi data otomatis 90 hari untuk IP dan user agent, endpoint `/healthz`, backup harian.
 
 ### v3.0.1 - Okt 2026 (Email & kualitas hasil)
 

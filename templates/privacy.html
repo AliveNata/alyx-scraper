@@ -98,14 +98,16 @@
     <h3 class="lang-en">How long we keep data</h3>
     <ul class="lang-id">
       <li>Hasil scraping, email, dan webhook notifikasi: sekitar satu jam di memori setelah job selesai</li>
-      <li>Log pemakaian dan masukan dari form: disimpan sampai dihapus oleh pengelola</li>
-      <li>Salinan cadangan database: 14 hari</li>
+      <li>Alamat IP dan user agent di log pemakaian: 90 hari. Setelah itu IP diganti kode samaran dan user agent dihapus. Kata kunci, platform, dan jumlah hasil tetap disimpan untuk statistik pemakaian</li>
+      <li>Masukan dari form: alamat IP dihapus setelah 90 hari, dan masukan yang sudah ditanggapi dihapus setelah satu tahun</li>
+      <li>Salinan cadangan database: 14 hari, jadi data yang sudah dibersihkan ikut hilang dari cadangan paling lambat 14 hari kemudian</li>
       <li>Log akses web server (alamat IP, halaman, user agent): 14 hari</li>
     </ul>
     <ul class="lang-en">
       <li>Scraping results, notification emails, and webhooks: about one hour in memory after the job finishes</li>
-      <li>Usage logs and feedback form entries: kept until the maintainer deletes them</li>
-      <li>Database backup copies: 14 days</li>
+      <li>IP address and user agent in usage logs: 90 days. After that the IP is replaced with a pseudonymous code and the user agent is deleted. Keywords, platforms, and result counts stay for usage statistics</li>
+      <li>Feedback form entries: the IP address is deleted after 90 days, and feedback we have handled is deleted after one year</li>
+      <li>Database backup copies: 14 days, so cleaned data also leaves the backups within 14 days</li>
       <li>Web server access logs (IP address, page, user agent): 14 days</li>
     </ul>
   </div>

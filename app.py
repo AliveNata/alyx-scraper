@@ -35,7 +35,8 @@ from utils import is_safe_url
 from image_scraper_module import ImageScraper
 from database import (get_db, log_audit, get_audit_logs, get_usage_stats, get_top_keywords,
                        get_top_platforms, get_summary_stats,
-                       submit_feedback, get_feedback, update_feedback_status)
+                       submit_feedback, get_feedback, update_feedback_status,
+                       purge_personal_data)
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
 # ProxyFix lets request.remote_addr reflect the real client IP when behind nginx.
@@ -206,6 +207,25 @@ def _prune_jobs(max_age=3600, stuck_age=7200):
         ]
         for jid in stale:
             jobs.pop(jid, None)
+
+
+_last_purge = 0.0
+_purge_lock = Lock()
+
+
+@app.before_request
+def _maybe_purge_personal_data():
+    """Run the retention cleanup at most once a day per worker. Every other request only compares a timestamp; the uptime monitor on /healthz keeps it running on quiet days."""
+    global _last_purge
+    if time.time() - _last_purge < 86400 or not _purge_lock.acquire(blocking=False):
+        return
+    try:
+        _last_purge = time.time()
+        purge_personal_data(app.secret_key)
+    except Exception as e:
+        print(f'[retention] purge failed: {e}')
+    finally:
+        _purge_lock.release()
 
 
 def create_job_record():

@@ -1,6 +1,8 @@
 import sqlite3
 import os
 import json
+import hmac
+import hashlib
 from datetime import datetime, timedelta
 from threading import Lock
 
@@ -243,6 +245,48 @@ def update_feedback_status(feedback_id, status):
         try:
             conn.execute("UPDATE feedback SET status=? WHERE id=?", (status, feedback_id))
             conn.commit()
+        finally:
+            conn.close()
+
+AUDIT_PII_DAYS = 90       # IP and user agent in usage logs
+FEEDBACK_IP_DAYS = 90     # IP on feedback entries
+FEEDBACK_KEEP_DAYS = 365  # handled feedback (not 'baru') is deleted after this
+
+
+def purge_personal_data(secret):
+    """Strip personal data from old rows. Safe to run repeatedly.
+
+    Old audit rows keep their keyword/platform/counts for the admin stats, but the IP
+    becomes an HMAC pseudonym (so unique-user counts per period still work) and the
+    user agent is dropped. Unread feedback ('baru') is never deleted.
+    """
+    key = (secret or '').encode()
+
+    def _pseudo(ip):
+        if not ip or ip.startswith('h:'):
+            return ip
+        return 'h:' + hmac.new(key, ip.encode(), hashlib.sha256).hexdigest()[:16]
+
+    def _cutoff(days):
+        return (datetime.utcnow() - timedelta(days=days)).strftime('%Y-%m-%d %H:%M:%S')
+
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.create_function('ip_pseudo', 1, _pseudo, deterministic=True)
+            a = conn.execute("""
+                UPDATE audit_logs
+                SET ip_address = ip_pseudo(ip_address), user_agent = NULL, geo_location = NULL
+                WHERE created_at < ?
+                  AND ((ip_address IS NOT NULL AND ip_address NOT LIKE 'h:%')
+                       OR user_agent IS NOT NULL OR geo_location IS NOT NULL)
+            """, (_cutoff(AUDIT_PII_DAYS),)).rowcount
+            f = conn.execute("UPDATE feedback SET ip_address = NULL WHERE created_at < ? AND ip_address IS NOT NULL",
+                             (_cutoff(FEEDBACK_IP_DAYS),)).rowcount
+            d = conn.execute("DELETE FROM feedback WHERE created_at < ? AND status != 'baru'",
+                             (_cutoff(FEEDBACK_KEEP_DAYS),)).rowcount
+            conn.commit()
+            return {'audit_pseudonymized': a, 'feedback_ip_cleared': f, 'feedback_deleted': d}
         finally:
             conn.close()
 
