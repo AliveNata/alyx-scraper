@@ -42,7 +42,7 @@ Semua key diisi di Admin, menu Settings, dan disimpan di `config.json` (tidak ik
 | Apify | Pencarian TikTok | Untuk TikTok |
 | Google Cloud Vision | Reverse image search (upload) | Tidak, tanpa key upload mencari lewat nama file |
 | Semantic Scholar | Rate limit lebih tinggi | Tidak |
-| Groq | Bagian Analisis AI di email notifikasi | Tidak, email tetap terkirim tanpa bagian ini |
+| Layanan AI (LLM) | Ringkasan otomatis hasil scraping (bagian Analisis AI) di email notifikasi | Tidak, email tetap terkirim tanpa bagian ini |
 
 Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan IPv6, daftarkan keduanya, karena koneksi ke Google bisa keluar lewat IPv6.
 
@@ -106,7 +106,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 **Email notifikasi:**
 - Logo di email sekarang pakai hosted PNG (`/static/brand_email.png`) - fix blank/pecah di Gmail
 - Label "Rentang tanggal konten" diganti "Rentang tanggal publikasi artikel"
-- Tambah section **Analisis AI** (Insight, Rekomendasi, Kesimpulan) generated via Groq; email tetap terkirim normal jika Groq tidak tersedia
+- Tambah section **Analisis AI** (Insight, Rekomendasi, Kesimpulan); email tetap terkirim normal jika layanan AI tidak tersedia
 
 **Kualitas hasil scraping:**
 - **Filter relevansi** - artikel dari sumber tier-2 (Kompas, Liputan6, News Sites) wajib mengandung token keyword di judul/konten; sumber terpercaya (Google News, GDELT, YouTube, jurnal) bypass filter
@@ -118,7 +118,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 - Teks hint diupdate: "Filter diterapkan ke semua hasil. Kosongkan untuk ambil semua tanggal."
 
 **API keys:**
-- Tambah field `groq` di `api_keys` config (Admin -> Settings)
+- Tambah field API key untuk Analisis AI di `api_keys` config (Admin -> Settings)
 
 ### v3.0.0 - Sep 2026 (Fokus riset)
 
@@ -246,7 +246,7 @@ Kalau `requirements.txt` berubah, jalankan juga `venv/bin/pip install -r require
 | Pillow, icrawler, playwright | Image Scraper |
 | smtplib (bawaan Python) | Email notifikasi lewat Gmail SMTP |
 
-Analisis AI di email memanggil API Groq langsung lewat `requests`, tanpa SDK.
+Analisis AI di email hanya meringkas hasil: yang dikirim ke layanan AI adalah kata kunci dan maksimal 25 hasil teratas (judul, sumber, tanggal, cuplikan 200 karakter). Email penerima dan IP tidak ikut dikirim. Dipanggil langsung lewat `requests`, tanpa SDK.
 
 ---
 
