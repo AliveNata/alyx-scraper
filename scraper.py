@@ -416,15 +416,21 @@ class KaskusScraper(BaseScraper):
     def scrape(self, keyword, location='', max_results=15):
         self.update_status(f"[Kaskus] Mencari '{keyword}'...")
         query = f"{keyword} {location}".strip()
-        results = []
 
-        # Strategy 1: DuckDuckGo (usually works without rate-limiting)
-        self.update_status("[Kaskus] Coba DuckDuckGo (Kaskus React SPA)...")
-        results = self._ddg_fallback(query, 'Kaskus', 'kaskus.co.id', max_results, keyword=keyword)
+        # Strategy 1: Kaskus' own thread search (the JSON endpoint its search page uses).
+        # DuckDuckGo and Google both block datacenter IPs, so they are fallbacks only.
+        results = self._kaskus_api(query, max_results)
         if results:
-            self.update_status(f"[Kaskus] DuckDuckGo: {len(results)} hasil")
+            self.update_status(f"[Kaskus] Pencarian Kaskus: {len(results)} hasil")
 
-        # Strategy 2: Google fallback
+        # Strategy 2: DuckDuckGo
+        if not results:
+            self.update_status("[Kaskus] Coba DuckDuckGo...")
+            results = self._ddg_fallback(query, 'Kaskus', 'kaskus.co.id', max_results, keyword=keyword)
+            if results:
+                self.update_status(f"[Kaskus] DuckDuckGo: {len(results)} hasil")
+
+        # Strategy 3: Google
         if not results:
             self.update_status("[Kaskus] Coba Google fallback...")
             results = self._google_fallback(query, 'Kaskus', 'kaskus.co.id', max_results, keyword=keyword)
@@ -437,6 +443,50 @@ class KaskusScraper(BaseScraper):
 
         self.update_status(f"[Kaskus] {len(results)} thread ditemukan")
         return results[:max_results]
+
+    def _kaskus_api(self, query, max_results):
+        """Thread search via www.kaskus.co.id/api/search/threads, with Kaskus'
+        own safe-content filter on. Date range is applied to the thread start date."""
+        out = []
+        try:
+            resp = requests.get(
+                'https://www.kaskus.co.id/api/search/threads',
+                params={'searchterm': query, 'page': 1, 'limit': min(max(max_results * 2, 20), 50),
+                        'order': 'desc', 'content_safety': 'safe'},
+                headers={'User-Agent': BROWSER_UA, 'Accept': 'application/json'}, timeout=15)
+            if resp.status_code != 200:
+                self.update_status(f"[Kaskus] Pencarian Kaskus HTTP {resp.status_code}")
+                return out
+            for t in resp.json().get('data', []) or []:
+                tid, title = t.get('id', ''), self.clean(t.get('title', ''))
+                if not tid or not title:
+                    continue
+                try:
+                    dt = datetime.fromtimestamp(int(t.get('dateline') or 0), tz=WIB)
+                except (TypeError, ValueError):
+                    dt = None
+                day = dt.strftime('%Y-%m-%d') if dt else ''
+                if day and self.date_from and day < self.date_from:
+                    continue
+                if day and self.date_to and day > self.date_to:
+                    continue
+                body = t.get('content') or {}
+                text = body.get('text', '') if isinstance(body, dict) else str(body)
+                community = self.clean((t.get('community') or {}).get('name', '')) if isinstance(t.get('community'), dict) else ''
+                slug = t.get('slug', '')
+                out.append({
+                    'platform': 'Kaskus',
+                    'title': title,
+                    'content': self.clean(text)[:500] or title,
+                    'url': f"https://www.kaskus.co.id/thread/{tid}/{slug}" if slug else f"https://www.kaskus.co.id/thread/{tid}",
+                    'date': dt.strftime('%Y-%m-%d %H:%M') if dt else '',
+                    'source': f"Kaskus - {community}" if community else 'Kaskus',
+                })
+                if len(out) >= max_results:
+                    break
+        except Exception as e:
+            self.update_status(f"[Kaskus] Pencarian Kaskus error: {str(e)[:60]}")
+        return out
 
 
 # ─────────────────────────────────────────────────────────────
@@ -668,9 +718,25 @@ class GDELTScraper(BaseScraper):
                 params['timespan'] = '3m'
             url = 'https://api.gdeltproject.org/api/v2/doc/doc?' + '&'.join(
                 f"{k}={quote_plus(str(v))}" for k, v in params.items())
-            resp = requests.get(url, headers={'User-Agent': BROWSER_UA}, timeout=20)
+            # GDELT answers 429 to many requests even when paced (seen Dec 2026, from
+            # every IP tried); the same call often passes on a later attempt.
+            resp = None
+            for attempt in range(3):
+                if attempt:
+                    self.update_status(f"[GDELT] Dibatasi server GDELT, coba lagi ({attempt + 1}/3)...")
+                    with _gdelt_lock:
+                        wait = 8 * attempt - (time.time() - _gdelt_last[0])
+                        if wait > 0:
+                            time.sleep(wait)
+                        _gdelt_last[0] = time.time()
+                resp = requests.get(url, headers={'User-Agent': BROWSER_UA}, timeout=25)
+                if resp.status_code != 429:
+                    break
+            if resp.status_code == 429:
+                self.update_status("[GDELT] Server GDELT sedang membatasi akses, coba beberapa menit lagi")
+                return results
             if not resp.text.strip().startswith('{'):
-                self.update_status("[GDELT] Rate limited / tidak ada data")
+                self.update_status("[GDELT] Tidak ada data")
                 return results
             for a in resp.json().get('articles', [])[:max_results]:
                 title = self.clean(a.get('title', ''))
