@@ -43,6 +43,18 @@ app = Flask(__name__, static_folder='static', template_folder='templates')
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
 PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', 'https://scraper.alyxlabs.tech').rstrip('/')
 
+
+# Cache busting: url_for('static', ...) gets ?v=<file mtime>, so a deploy that
+# changes a CSS or JS file changes its URL and browsers fetch the new copy.
+@app.url_defaults
+def _static_version(endpoint, values):
+    if endpoint != 'static' or 'v' in values or 'filename' not in values:
+        return
+    try:
+        values['v'] = int(os.stat(os.path.join(app.static_folder, values['filename'])).st_mtime)
+    except OSError:
+        pass
+
 # Per-IP rate limiter. ProxyFix resolves X-Forwarded-For into remote_addr before
 # flask-limiter reads it, so get_remote_address sees the real client IP.
 limiter = Limiter(app=app, key_func=get_remote_address, default_limits=[])
