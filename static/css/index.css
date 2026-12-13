@@ -288,6 +288,9 @@ tbody tr:hover{background:var(--row-hover)}
 .date-row{margin-top:20px;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .date-row .ifield{width:160px}
 .date-hint{padding-bottom:2px;font-size:.78rem;color:var(--t3);line-height:1.4}
+.privacy-note{margin:12px 0 0;font-size:.75rem;color:var(--t3);line-height:1.5}
+.privacy-note a{color:var(--t2);text-decoration:underline;text-underline-offset:2px}
+.privacy-note a:hover{color:var(--t1)}
 #filterSearch{width:140px}
 
 /* Responsive */

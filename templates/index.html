@@ -98,6 +98,7 @@
       <span data-i18n="date_hint">Filter diterapkan ke semua hasil. Kosongkan untuk ambil semua tanggal.</span>
     </div>
   </div>
+  <p class="privacy-note"><span data-i18n="privacy_kw">Kata kunci dikirim ke platform yang kamu pilih dan dicatat di log pemakaian.</span> <a href="/privacy" data-i18n="privacy_link">Kebijakan Privasi</a></p>
 
   <div class="prog-wrap" id="progWrap" style="display:none"><div class="prog-bar" id="progBar"></div></div>
 
@@ -174,6 +175,7 @@
       </div>
     </div>
     <span style="font-size:.75rem;color:var(--t3)" data-i18n="notify_hint">Kirim ringkasan hasil via email atau webhook setelah scraping selesai.</span>
+    <span style="font-size:.75rem;color:var(--t3)" data-i18n="notify_privacy">Alamat email dan webhook hanya dipakai untuk job ini dan dihapus bersama hasilnya. Untuk email, judul dan cuplikan hasil diproses Groq untuk bagian Analisis AI.</span>
   </div>
 </details>
 </div>
@@ -276,6 +278,7 @@
     <p style="font-size:.78rem;color:var(--t3)">JPG, PNG, GIF, WebP</p>
     <input type="file" id="fileInput" accept="image/*" style="display:none" data-change="uploadImg" data-args='["$this"]'>
   </div>
+  <p class="privacy-note"><span data-i18n="privacy_upload">Gambar dikirim ke TinEye dan Google Vision untuk dicari, dan tidak disimpan di server kami.</span> <a href="/privacy" data-i18n="privacy_link">Kebijakan Privasi</a></p>
   <div id="uploadPreview" style="display:none;margin-top:12px;text-align:center">
     <img id="upImg" alt="Preview gambar yang diunggah" style="max-height:160px;border-radius:10px;border:1px solid var(--glass-b)">
     <p style="margin-top:6px;font-size:.78rem;color:var(--t3)" id="upName"></p>
