@@ -1,64 +1,106 @@
 # AlyxLabs Scraper
 
-Alat riset & monitoring media + akademik Indonesia. Kumpulkan data dari berbagai sumber terkurasi, lengkap dengan dokumentasi koleksi dan analisis yang siap untuk skripsi/thesis.
+Alat riset untuk mengumpulkan berita, jurnal, forum, dan media sosial dari 17 platform dalam satu pencarian. Hasilnya bisa diekspor ke CSV, XLSX, JSON, Markdown, RIS, dan BibTeX, lengkap dengan sitasi dan catatan koleksi untuk bab Metodologi. Gratis, tanpa akun.
 
 **Live:** https://scraper.alyxlabs.tech
+**Kebijakan privasi:** https://scraper.alyxlabs.tech/privacy
 
 ---
 
-## Sumber yang Didukung (12)
+## Sumber yang Didukung (17)
 
 | Sumber | Kategori | Metode | API key |
 |--------|----------|--------|---------|
 | Google News | Berita | RSS feed | - |
-| News Sites | Berita | Bing News RSS + 18 feed RSS Indonesia | - |
-| GDELT | Berita | DOC 2.0 API (berita global, historis) | - |
-| Kompas | Berita | RSS feed | - |
-| Liputan6 | Berita | RSS feed | - |
+| News Sites | Berita | Bing News RSS + feed RSS media Indonesia | - |
+| GDELT | Berita | DOC 2.0 API (berita global, historis), coba ulang otomatis saat dibatasi | - |
+| Kompas | Berita | RSS feed + pencarian situs | - |
+| Liputan6 | Berita | RSS feed + pencarian situs | - |
 | OpenAlex | Jurnal/Paper | Works API (judul, penulis, abstrak, DOI) | - |
-| Semantic Scholar | Jurnal/Paper | Graph API | Gratis (disarankan) |
-| arXiv | Jurnal/Paper | Atom API (preprint: fisika, ilmu komputer, matematika) | - |
-| Crossref | Jurnal/Paper | REST API (130M+ DOI, metadata lengkap) | - |
-| YouTube | Video | Data API v3 | Gratis (wajib) |
+| Semantic Scholar | Jurnal/Paper | Graph API | Opsional (rate limit lebih tinggi) |
+| arXiv | Jurnal/Paper | Atom API (preprint) | - |
+| Crossref | Jurnal/Paper | REST API (metadata DOI) | - |
 | Wikipedia | Referensi | MediaWiki API (id.wikipedia) | - |
-| Kaskus | Forum | Indeks pencarian | - |
+| YouTube | Video | Data API v3 | Wajib |
+| Kaskus | Forum | API pencarian Kaskus (konten aman), cadangan DuckDuckGo/Google | - |
+| GitHub | Kode | Search API v3 (repositori publik) | - |
+| Reddit | Sosial | Arsip publik PullPush, filter subreddit lewat Lokasi `r/nama` | - |
+| Threads | Sosial | Browser emulation (curl_cffi) | - |
+| Twitter/X | Sosial | twitterapi.io | Wajib |
+| TikTok | Sosial | Apify actor | Wajib |
 
-Semua sumber bisa dinyalakan/dimatikan per-platform via Admin Dashboard. Twitter/X, Instagram, Facebook, Threads, Reddit dihapus karena tidak reliable dari server (blokir IP / API berbayar).
+Setiap platform bisa dinyalakan atau dimatikan dari Admin Dashboard.
 
 ## API Keys
 
+Semua key diisi di Admin, menu Settings, dan disimpan di `config.json` (tidak ikut ke repo).
+
 | Key | Fungsi | Wajib |
 |-----|--------|-------|
-| YouTube Data API v3 | Scraping video YouTube | Ya |
-| Google Cloud Vision | Reverse image search (upload) | Tidak (fallback ke nama file) |
-| Semantic Scholar | Rate limit lebih tinggi (1 RPS vs shared) | Tidak |
-| Groq | Analisis AI otomatis di email notifikasi | Tidak (email tetap terkirim tanpa AI section) |
+| YouTube Data API v3 | Pencarian video YouTube | Untuk YouTube |
+| twitterapi.io | Pencarian tweet | Untuk Twitter/X |
+| Apify | Pencarian TikTok | Untuk TikTok |
+| Google Cloud Vision | Reverse image search (upload) | Tidak, tanpa key upload mencari lewat nama file |
+| Semantic Scholar | Rate limit lebih tinggi | Tidak |
+| Groq | Bagian Analisis AI di email notifikasi | Tidak, email tetap terkirim tanpa bagian ini |
 
-Set semua key di Admin -> Settings.
+Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan IPv6, daftarkan keduanya, karena koneksi ke Google bisa keluar lewat IPv6.
 
 ---
 
 ## Fitur
 
-- **12 sumber terkurasi** - berita, jurnal/paper akademik, video, referensi, forum
-- **Sitasi otomatis** APA7 dan format Mendikbud untuk setiap hasil; satu klik salin
-- **Teks lengkap artikel** (trafilatura) untuk analisis konten
-- **Filter rentang tanggal** berlaku ke semua platform (post-filter backend)
-- **Filter relevansi** - artikel tidak relevan dari sumber tier-2 otomatis dibuang
-- **Deduplikasi** lintas-sumber otomatis
-- **Catatan Koleksi + sitasi** - metadata pengumpulan (keyword, sumber, waktu WIB) siap untuk bab Metodologi
-- **Analisis** - frekuensi kata terbanyak & distribusi waktu
-- **Export** CSV / JSON / XLSX / Markdown / RIS / BibTeX (dengan metadata)
-- **Image Scraper** - pencarian, scrape URL, upload (reverse search via Google Vision)
-- **Bilingual** Indonesia / English, **Light/Dark** theme
-- **Admin Dashboard** (`/alyx-control-panel`) - toggle platform, kunci API, audit log, chart usage
-- **Email notifikasi** dengan preview artikel, ringkasan statistik, dan **Analisis AI** (Insight / Rekomendasi / Kesimpulan via Groq)
+- 17 sumber dalam empat grup: berita, akademik, sosial, dan tools
+- Sitasi otomatis APA 7 dan format Mendikbud, salin dengan satu klik
+- Teks lengkap artikel berita lewat trafilatura (opsional)
+- Filter rentang tanggal untuk semua platform, filter relevansi, dan deduplikasi lintas sumber
+- Catatan koleksi (kata kunci, sumber, waktu WIB) yang ikut di semua format export
+- Analisis kata terbanyak dan distribusi waktu
+- Image Scraper: cari gambar, scrape gambar dari URL, upload untuk reverse search
+- Notifikasi email (dengan lampiran dan Analisis AI) atau webhook saat job selesai
+- Dua bahasa (Indonesia, Inggris), tema terang dan gelap, tampilan HP dan tablet
+- Admin Dashboard: nyala/mati platform, API key, log audit, statistik pemakaian, masukan pengguna
+
+---
+
+## Keamanan dan Operasional
+
+- Content-Security-Policy tanpa `unsafe-inline` untuk script, SRI untuk aset CDN, header keamanan standar
+- Proteksi CSRF untuk API admin, password admin di-hash, sesi admin kedaluwarsa saat password diganti
+- Guard SSRF dengan cek DNS di setiap redirect (scrape gambar dan webhook)
+- Rate limit per IP lewat flask-limiter
+- Di server produksi, user aplikasi diblokir firewall dari alamat localhost dan jaringan privat
+- `GET /healthz` mengembalikan `{"ok": true}` (200) kalau database bisa dibaca, `503` kalau tidak. Dipakai untuk uptime monitor
+- `deploy/scraper-backup.sh` membackup `alivyx.db` dan `config.json` setiap hari, disimpan 14 hari. Cara restore ada di header script
 
 ---
 
 ## Changelog
 
-### v3.1.0 - Okt 2026 (Email & kualitas hasil)
+### v3.1.0 - Des 2026
+
+**Platform baru:** GitHub, Reddit (PullPush), Threads, Twitter/X (twitterapi.io), TikTok (Apify). Total 17 platform.
+
+**Perbaikan sumber:**
+- Kaskus kembali memberi hasil lewat API pencarian Kaskus sendiri. DuckDuckGo dan Google memblokir IP server, jadi keduanya tinggal sebagai cadangan
+- GDELT mencoba ulang hingga 3 kali saat server GDELT mengembalikan 429, dengan pesan status yang jelas kalau tetap gagal
+- YouTube kembali jalan setelah pembatasan key diganti dari HTTP referrer ke alamat IP server
+
+**Keamanan:**
+- Content-Security-Policy ketat, SRI, guard SSRF, proteksi CSRF admin, sesi admin kedaluwarsa saat password diganti
+- Escape data hasil scraping di tampilan dan export (termasuk formula spreadsheet)
+- Firewall egress untuk user aplikasi di server
+- Dependensi rentan diperbarui (Flask, Werkzeug, requests, urllib3, soupsieve, lxml_html_clean); audit OSV 0 temuan
+
+**Tampilan:**
+- Redesign tanpa glassmorphism, gradient, dan glow; chip platform dikelompokkan
+- Tampilan HP dan tablet untuk halaman utama, docs, login, reset password, dan admin
+- Footer baru, OG image dan meta untuk 17 platform
+- Versi aset otomatis (`?v=` dari waktu ubah file) supaya browser tidak memakai CSS/JS lama
+
+**Baru:** halaman Kebijakan Privasi (`/privacy`), endpoint `/healthz`, backup harian.
+
+### v3.0.1 - Okt 2026 (Email & kualitas hasil)
 
 **Email notifikasi:**
 - Logo di email sekarang pakai hosted PNG (`/static/brand_email.png`) - fix blank/pecah di Gmail
@@ -151,35 +193,41 @@ Set semua key di Admin -> Settings.
 
 ## Setup Lokal
 
+Butuh Python 3.10 atau lebih baru.
+
 ```bash
 git clone https://github.com/AliveNata/alyx-scraper.git
 cd alyx-scraper
 
-# Buat virtual environment
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
 
-# Salin config
 cp config.example.json config.json
-# Edit config.json: ganti admin_password, email, dll.
-# admin_password boleh plaintext - otomatis di-hash saat login pertama.
+# Isi admin_password di config.json (boleh plaintext, otomatis di-hash saat login pertama).
+# API key diisi belakangan lewat Admin -> Settings.
 
-# Jalankan
+export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")   # Windows: set SECRET_KEY=...
 python app.py
 ```
 
-Buka **http://localhost:5000**
+Buka **http://localhost:5000**. Admin ada di `/alyx-control-panel`.
 
-### Environment variables (produksi)
+### Environment variables
 
 | Var | Wajib | Fungsi |
 |-----|-------|--------|
-| `SECRET_KEY` | Ya | Kunci penanda cookie session. Set ke nilai acak kuat, misal `openssl rand -hex 32`. Kalau tidak di-set, session admin bisa dipalsukan. |
+| `SECRET_KEY` | Ya | Kunci penanda cookie sesi. Aplikasi tidak mau jalan tanpa variabel ini. Pakai nilai acak panjang. |
 
-Deploy live: VPS + gunicorn (`gunicorn app:app -b 127.0.0.1:8001`) di belakang nginx, di-manage systemd (`systemctl restart alyx-scraper`). `wsgi.py` disediakan untuk opsi PythonAnywhere tapi bukan yang dipakai sekarang.
+### Produksi
+
+Live di VPS: gunicorn (`127.0.0.1:8001`) di belakang nginx, dikelola systemd (`alyx-scraper`), berjalan sebagai user tanpa hak root. Update:
+
+```bash
+cd /opt/alyx-scraper && git pull && systemctl restart alyx-scraper
+```
+
+Kalau `requirements.txt` berubah, jalankan juga `venv/bin/pip install -r requirements.txt` sebelum restart.
 
 ---
 
@@ -187,18 +235,20 @@ Deploy live: VPS + gunicorn (`gunicorn app:app -b 127.0.0.1:8001`) di belakang n
 
 | Lib | Fungsi |
 |-----|--------|
-| Flask | Web framework |
-| gunicorn | WSGI server (production) |
-| trafilatura | Ekstrak teks lengkap artikel berita |
-| lxml | HTML parsing (diperlukan trafilatura) |
-| openpyxl | Export XLSX |
-| werkzeug | Password hashing admin |
-| yagmail | Email notifikasi |
-| Groq SDK | Analisis AI di email |
-| requests / feedparser | HTTP client + RSS parsing |
+| Flask, Werkzeug | Web framework, hashing password admin |
+| gunicorn | WSGI server produksi |
+| flask-limiter | Rate limit per IP |
+| requests, beautifulsoup4, lxml | HTTP client dan parsing HTML/RSS |
+| curl_cffi | Browser emulation untuk Threads |
+| trafilatura | Teks lengkap artikel berita |
+| pandas, openpyxl | Olah data dan export XLSX |
+| Pillow, icrawler, playwright | Image Scraper |
+| smtplib (bawaan Python) | Email notifikasi lewat Gmail SMTP |
+
+Analisis AI di email memanggil API Groq langsung lewat `requests`, tanpa SDK.
 
 ---
 
 ## Lisensi
 
-MIT - gunakan dengan etika, hormati robots.txt dan hak cipta.
+MIT. Gunakan dengan etika, hormati robots.txt, aturan platform asal, dan hak cipta konten yang kamu kumpulkan.

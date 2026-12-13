@@ -779,6 +779,11 @@ def docs():
     return render_template('docs.html')
 
 
+@app.route('/privacy')
+def privacy():
+    return render_template('privacy.html')
+
+
 @app.route('/alyx-control-panel')
 @app.route('/alyx-control-panel/login')
 @app.route('/alyx-control-panel/dashboard')
