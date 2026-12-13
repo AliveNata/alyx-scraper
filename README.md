@@ -9,42 +9,27 @@ Alat riset untuk mengumpulkan berita, jurnal, forum, dan media sosial dari 17 pl
 
 ## Sumber yang Didukung (17)
 
-| Sumber | Kategori | Metode | API key |
-|--------|----------|--------|---------|
-| Google News | Berita | RSS feed | - |
-| News Sites | Berita | Bing News RSS + feed RSS media Indonesia | - |
-| GDELT | Berita | DOC 2.0 API (berita global, historis), coba ulang otomatis saat dibatasi | - |
-| Kompas | Berita | RSS feed + pencarian situs | - |
-| Liputan6 | Berita | RSS feed + pencarian situs | - |
-| OpenAlex | Jurnal/Paper | Works API (judul, penulis, abstrak, DOI) | - |
-| Semantic Scholar | Jurnal/Paper | Graph API | Opsional (rate limit lebih tinggi) |
-| arXiv | Jurnal/Paper | Atom API (preprint) | - |
-| Crossref | Jurnal/Paper | REST API (metadata DOI) | - |
-| Wikipedia | Referensi | MediaWiki API (id.wikipedia) | - |
-| YouTube | Video | Data API v3 | Wajib |
-| Kaskus | Forum | API pencarian Kaskus (konten aman), cadangan DuckDuckGo/Google | - |
-| GitHub | Kode | Search API v3 (repositori publik) | - |
-| Reddit | Sosial | Layanan perantara, filter subreddit lewat Lokasi `r/nama` | - |
-| Threads | Sosial | Browser emulation (curl_cffi) | - |
-| Twitter/X | Sosial | Layanan perantara (API) | Wajib |
-| TikTok | Sosial | Layanan perantara (API) | Wajib |
+| Sumber | Kategori | Metode |
+|--------|----------|--------|
+| Google News | Berita | RSS feed |
+| News Sites | Berita | Bing News RSS + feed RSS media Indonesia |
+| GDELT | Berita | DOC 2.0 API (berita global, historis), coba ulang otomatis saat dibatasi |
+| Kompas | Berita | RSS feed + pencarian situs |
+| Liputan6 | Berita | RSS feed + pencarian situs |
+| OpenAlex | Jurnal/Paper | Works API (judul, penulis, abstrak, DOI) |
+| Semantic Scholar | Jurnal/Paper | Graph API |
+| arXiv | Jurnal/Paper | Atom API (preprint) |
+| Crossref | Jurnal/Paper | REST API (metadata DOI) |
+| Wikipedia | Referensi | MediaWiki API (id.wikipedia) |
+| YouTube | Video | Data API v3 |
+| Kaskus | Forum | API pencarian Kaskus (konten aman), cadangan DuckDuckGo/Google |
+| GitHub | Kode | Search API v3 (repositori publik) |
+| Reddit | Sosial | Layanan perantara, filter subreddit lewat Lokasi `r/nama` |
+| Threads | Sosial | Browser emulation (curl_cffi) |
+| Twitter/X | Sosial | Layanan perantara (API) |
+| TikTok | Sosial | Layanan perantara (API) |
 
 Setiap platform bisa dinyalakan atau dimatikan dari Admin Dashboard.
-
-## API Keys
-
-Semua key diisi di Admin, menu Settings, dan disimpan di `config.json` (tidak ikut ke repo).
-
-| Key | Fungsi | Wajib |
-|-----|--------|-------|
-| YouTube Data API v3 | Pencarian video YouTube | Untuk YouTube |
-| Layanan perantara Twitter/X | Pencarian tweet | Untuk Twitter/X |
-| Layanan perantara TikTok | Pencarian TikTok | Untuk TikTok |
-| Google Cloud Vision | Reverse image search (upload) | Tidak, tanpa key upload mencari lewat nama file |
-| Semantic Scholar | Rate limit lebih tinggi | Tidak |
-| Layanan AI (LLM) | Ringkasan otomatis hasil scraping (bagian Analisis AI) di email notifikasi | Tidak, email tetap terkirim tanpa bagian ini |
-
-Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan IPv6, daftarkan keduanya, karena koneksi ke Google bisa keluar lewat IPv6.
 
 ---
 
@@ -139,7 +124,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 - **Endpoint `pip install` dari UI dihapus** - jalur RCE, install dependency lewat SSH saja
 - Session admin punya **timeout 8 jam** (auto-logout)
 - Rate-limit di `/api/forgot-password` (maks 1 request per IP per menit)
-- `SECRET_KEY` & password admin wajib di-set lewat environment / config (lihat Setup)
+- `SECRET_KEY` & password admin wajib di-set lewat environment / config
 
 **New:**
 - Reverse image search asli untuk fitur upload via **Google Cloud Vision** (Web Detection). Set API key di Admin -> Settings -> Reverse Image Search. Tanpa key, upload jatuh ke pencarian nama file. Gratis s/d 1.000 request/bulan.
@@ -161,7 +146,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 - Direct scraping dari Reddit (JSON API), Kaskus (HTML), X/Twitter (Nitter/twikit), Facebook (facebook-scraper), Threads, Quora, Instagram (instaloader)
 - Image Scraper - cari gambar, scrape dari URL, upload & cari gambar mirip
 - Related image search - temukan gambar serupa dari gambar yang dipilih
-- Admin dashboard tersembunyi (`/alyx-control-panel`) dengan login & password
+- Admin dashboard dengan login & password
 - Chart.js line chart usage by date
 - Perbandingan WoW, MoM, QoQ, YoY di admin dashboard
 - Light/Dark theme toggle (light sebagai default)
@@ -192,43 +177,9 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 
 ---
 
-## Setup Lokal
+## Coba
 
-Butuh Python 3.10 atau lebih baru.
-
-```bash
-git clone https://github.com/AliveNata/alyx-scraper.git
-cd alyx-scraper
-
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-cp config.example.json config.json
-# Isi admin_password di config.json (boleh plaintext, otomatis di-hash saat login pertama).
-# API key diisi belakangan lewat Admin -> Settings.
-
-export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")   # Windows: set SECRET_KEY=...
-python app.py
-```
-
-Buka **http://localhost:5000**. Admin ada di `/alyx-control-panel`.
-
-### Environment variables
-
-| Var | Wajib | Fungsi |
-|-----|-------|--------|
-| `SECRET_KEY` | Ya | Kunci penanda cookie sesi. Aplikasi tidak mau jalan tanpa variabel ini. Pakai nilai acak panjang. |
-
-### Produksi
-
-Live di VPS: gunicorn (`127.0.0.1:8001`) di belakang nginx, dikelola systemd (`alyx-scraper`), berjalan sebagai user tanpa hak root. Update:
-
-```bash
-cd /opt/alyx-scraper && git pull && systemctl restart alyx-scraper
-```
-
-Kalau `requirements.txt` berubah, jalankan juga `venv/bin/pip install -r requirements.txt` sebelum restart.
+Tidak perlu install apa pun: buka https://scraper.alyxlabs.tech, gratis tanpa akun.
 
 ---
 
