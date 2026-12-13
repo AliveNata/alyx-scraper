@@ -24,10 +24,10 @@ Alat riset untuk mengumpulkan berita, jurnal, forum, dan media sosial dari 17 pl
 | YouTube | Video | Data API v3 | Wajib |
 | Kaskus | Forum | API pencarian Kaskus (konten aman), cadangan DuckDuckGo/Google | - |
 | GitHub | Kode | Search API v3 (repositori publik) | - |
-| Reddit | Sosial | Arsip publik PullPush, filter subreddit lewat Lokasi `r/nama` | - |
+| Reddit | Sosial | Layanan perantara, filter subreddit lewat Lokasi `r/nama` | - |
 | Threads | Sosial | Browser emulation (curl_cffi) | - |
-| Twitter/X | Sosial | twitterapi.io | Wajib |
-| TikTok | Sosial | Apify actor | Wajib |
+| Twitter/X | Sosial | Layanan perantara (API) | Wajib |
+| TikTok | Sosial | Layanan perantara (API) | Wajib |
 
 Setiap platform bisa dinyalakan atau dimatikan dari Admin Dashboard.
 
@@ -38,8 +38,8 @@ Semua key diisi di Admin, menu Settings, dan disimpan di `config.json` (tidak ik
 | Key | Fungsi | Wajib |
 |-----|--------|-------|
 | YouTube Data API v3 | Pencarian video YouTube | Untuk YouTube |
-| twitterapi.io | Pencarian tweet | Untuk Twitter/X |
-| Apify | Pencarian TikTok | Untuk TikTok |
+| Layanan perantara Twitter/X | Pencarian tweet | Untuk Twitter/X |
+| Layanan perantara TikTok | Pencarian TikTok | Untuk TikTok |
 | Google Cloud Vision | Reverse image search (upload) | Tidak, tanpa key upload mencari lewat nama file |
 | Semantic Scholar | Rate limit lebih tinggi | Tidak |
 | Layanan AI (LLM) | Ringkasan otomatis hasil scraping (bagian Analisis AI) di email notifikasi | Tidak, email tetap terkirim tanpa bagian ini |
@@ -80,7 +80,7 @@ Key YouTube dibatasi per alamat IP di Google Cloud. Kalau server punya IPv4 dan 
 
 ### v3.1.0 - Des 2026
 
-**Platform baru:** GitHub, Reddit (PullPush), Threads, Twitter/X (twitterapi.io), TikTok (Apify). Total 17 platform.
+**Platform baru:** GitHub, Reddit, Threads, Twitter/X, TikTok. Total 17 platform.
 
 **Perbaikan sumber:**
 - Kaskus kembali memberi hasil lewat API pencarian Kaskus sendiri. DuckDuckGo dan Google memblokir IP server, jadi keduanya tinggal sebagai cadangan
