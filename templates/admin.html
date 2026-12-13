@@ -193,7 +193,7 @@
         </div>
       </div>
       <div class="g-table-wrap">
-        <table class="g-table">
+        <table class="g-table" id="logsTable">
           <thead>
             <tr>
               <th>#</th><th>Waktu</th><th>Action</th><th>Keyword</th>
@@ -452,13 +452,13 @@
   <div id="tab-feedback" style="display:none">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
       <h3 style="margin:0;font-size:1rem;font-weight:700">Saran &amp; Kritik</h3>
-      <select id="fbStatusFilter" data-change="loadFeedback" style="font-size:.82rem;padding:4px 8px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1)">
+      <select id="fbStatusFilter" class="g-select" data-change="loadFeedback">
         <option value="">Semua</option>
         <option value="baru">Baru</option>
         <option value="dibaca">Dibaca</option>
         <option value="ditindaklanjuti">Ditindaklanjuti</option>
       </select>
-      <button data-click="loadFeedback" style="font-size:.82rem;padding:4px 10px;border:1px solid var(--glass-b);border-radius:6px;background:var(--glass);color:var(--t1);cursor:pointer">Refresh</button>
+      <button class="g-btn" data-click="loadFeedback">Refresh</button>
       <span id="fbCount" style="font-size:.8rem;color:var(--t3)"></span>
     </div>
     <div class="g-table-wrap">

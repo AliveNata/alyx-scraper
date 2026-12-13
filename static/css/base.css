@@ -137,9 +137,19 @@ body{min-height:100vh;background:transparent!important;color:var(--t1);font-fami
 }
 .alyx-foot-link:hover{color:var(--t1);border-color:var(--glass-b);background:var(--glass)}
 
+/* Narrow screens: one left edge for everything; links sit beside the brand,
+   copyright drops to its own row at the bottom */
 @media(max-width:900px){
-  .alyx-foot-grid{grid-template-columns:1fr;text-align:center}
-  .alyx-foot-right{align-items:center;flex-direction:row;justify-content:center}
+  .alyx-foot-grid{grid-template-columns:1fr auto;align-items:start;gap:16px 24px;text-align:left}
+  .alyx-foot-right{order:2;flex-direction:row;align-items:center;gap:4px}
+  .alyx-foot-center{order:3;grid-column:1/-1;text-align:left;padding-top:16px;border-top:1px solid var(--foot-border)}
+  .alyx-foot-tagline{margin-top:6px}
+}
+@media(max-width:560px){
+  .alyx-footer{padding:24px 0 20px}
+  .alyx-foot-grid{grid-template-columns:1fr;padding:0 16px;gap:16px}
+  .alyx-foot-right{justify-content:flex-start;flex-wrap:wrap;margin-left:-11px}
+  .alyx-foot-link{min-height:40px}
 }
 
 /* ── TICKER ── */

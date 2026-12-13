@@ -294,3 +294,50 @@ hr.g-hr { border: none; border-top: 1px solid var(--glass-b); margin: 14px 0; }
 .info-step-title { font-size: .85rem; font-weight: 600; color: var(--t1); }
 .info-step-desc  { font-size: .78rem; color: var(--t3); margin-top: 2px; line-height: 1.5; }
 code.i { background: var(--glass); border: 1px solid var(--glass-b); padding: 1px 6px; border-radius: 5px; font-size: .8rem; color: var(--accent); font-family: monospace; }
+
+/* Phone layout */
+@media(max-width:640px){
+  /* four tabs share the width, icon above label, no sideways scroll */
+  .adm-tabs-bar{display:grid;grid-template-columns:repeat(4,1fr);padding:0;top:59px}
+  .adm-tab{flex-direction:column;justify-content:center;gap:3px;padding:10px 4px;font-size:.75rem;white-space:nowrap}
+  .adm-tab i{font-size:1rem}
+  .adm-content{padding:16px 16px 32px}
+  /* stats: figures and full labels, icons dropped to free the width */
+  .stat-grid{gap:10px;margin-bottom:16px}
+  .stat-card{padding:14px}
+  .stat-icon{display:none}
+  .stat-val{font-size:1.35rem}
+  .stat-lbl{white-space:normal;overflow:visible}
+  .g-card-head{padding:12px 16px}
+  .g-card-body{padding:16px}
+  .cmp-grid{gap:8px}
+  /* controls large enough for a thumb; 16px stops iOS focus zoom */
+  .g-select,.g-input,.g-btn,.g-textarea{min-height:40px;font-size:16px}
+  .filters-row{width:100%}
+  .filters-row .g-select{flex:1 1 100%}
+  .filters-row .g-input{flex:1;min-width:0;width:auto!important}
+  /* audit log: keep time, action, keyword, platform, results, duration */
+  #logsTable th:nth-child(1),#logsTable td:nth-child(1),
+  #logsTable th:nth-child(6),#logsTable td:nth-child(6),
+  #logsTable th:nth-child(9),#logsTable td:nth-child(9),
+  #logsTable th:nth-child(10),#logsTable td:nth-child(10){display:none}
+  /* each log row becomes a stacked block: time + action, keyword, platforms, results + duration */
+  #logsTable thead{display:none}
+  #logsTable tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 16px;border-bottom:1px solid var(--glass-b)}
+  #logsTable tbody td{border:0;padding:0}
+  #logsTable td:nth-child(3){justify-self:end}
+  #logsTable td:nth-child(4){grid-column:1/-1;max-width:none!important;white-space:normal!important;font-weight:600}
+  #logsTable td:nth-child(5){grid-column:1/-1;font-size:.78rem;color:var(--t2)}
+  #logsTable td:nth-child(7){font-weight:600}
+  #logsTable td:nth-child(7)::after{content:' hasil';font-weight:400;color:var(--t3)}
+  #logsTable td:nth-child(8){justify-self:end;color:var(--t3);font-size:.78rem}
+  #logsTable td[colspan]{grid-column:1/-1}
+  /* feedback: drop row number and IP */
+  #fbTable th:nth-child(1),#fbTable td:nth-child(1),
+  #fbTable th:nth-child(6),#fbTable td:nth-child(6){display:none}
+  #platformToggles label{min-height:40px}
+  .g-table-wrap{max-height:none}
+  /* show/hide eye inside secret fields: bigger tap area, same spot */
+  #tab-settings [data-click="togglePw"],#tab-settings [data-click="toggleEmailPw"]{right:0!important;width:44px;height:40px;display:flex;align-items:center;justify-content:center}
+  .g-table thead th,.g-table tbody td{padding:9px 10px}
+}

@@ -132,6 +132,7 @@ function renderChart(usage){
   const gridC  = isDark ? 'rgba(148,163,184,.1)' : 'rgba(0,0,0,.05)';
   const textC  = isDark ? '#cbd5e1' : '#64748b';
   if(usageChart) usageChart.destroy();
+  const narrow = window.matchMedia('(max-width: 640px)').matches;
   usageChart = new Chart(ctx, {
     type: 'line',
     data: {
@@ -165,7 +166,7 @@ function renderChart(usage){
         }
       },
       scales: {
-        x: { grid: { color: gridC }, ticks: { color: textC, font: { size: 11 }, maxRotation: 45 }, border: { display: false } },
+        x: { grid: { color: gridC }, ticks: { color: textC, font: { size: 11 }, autoSkip: true, maxRotation: narrow ? 0 : 45, maxTicksLimit: narrow ? 5 : undefined }, border: { display: false } },
         y: { grid: { color: gridC }, ticks: { color: textC, font: { size: 11 } }, beginAtZero: true, border: { display: false } }
       }
     }
@@ -246,7 +247,7 @@ function renderLogsPage(){
       <td style="white-space:nowrap;font-size:.77rem;color:var(--t2);font-family:monospace">${esc(l.created_at)}</td>
       <td><span class="act-badge ${badgeCls[l.action]||'act-scrape'}">${esc(l.action)}</span></td>
       <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l.keyword)}">${esc(l.keyword)}</td>
-      <td style="white-space:nowrap">${esc(l.platform)}</td>
+      <td>${esc(String(l.platform||'').split(',').join(', '))}</td>
       <td>${esc(l.location)}</td>
       <td style="font-weight:700;color:var(--accent)">${esc(l.results_count)}</td>
       <td style="white-space:nowrap">${esc((l.duration_seconds||0).toFixed(1))}s</td>

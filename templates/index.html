@@ -73,7 +73,7 @@
       <label class="form-label" data-i18n="location_label">Lokasi <span style="font-weight:400;color:var(--t3)" data-i18n="location_optional">(Opsional)</span></label>
       <input id="location" class="ifield" placeholder="Jakarta" data-i18n-ph="location_ph">
     </div>
-    <div class="form-col">
+    <div class="form-col form-col-actions">
       <label class="form-label">&nbsp;</label>
       <div class="btn-row">
         <button class="btn-p" id="startBtn" data-click="startScraping">
@@ -85,17 +85,17 @@
     </div>
   </div>
 
-  <div style="margin-top:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-    <div class="form-col" style="flex:0 0 auto">
+  <div class="date-row">
+    <div class="form-col">
       <label class="form-label" data-i18n="date_from_label">Dari tanggal <span style="font-weight:400;color:var(--t3)" data-i18n="date_optional">(opsional)</span></label>
-      <input id="dateFrom" type="date" class="ifield" style="width:160px">
+      <input id="dateFrom" type="date" class="ifield">
     </div>
-    <div class="form-col" style="flex:0 0 auto">
+    <div class="form-col">
       <label class="form-label" data-i18n="date_to_label">Sampai tanggal</label>
-      <input id="dateTo" type="date" class="ifield" style="width:160px">
+      <input id="dateTo" type="date" class="ifield">
     </div>
-    <div style="align-self:flex-end;padding-bottom:2px">
-      <span style="font-size:.78rem;color:var(--t3);line-height:1.4" data-i18n="date_hint">Filter diterapkan ke semua hasil. Kosongkan untuk ambil semua tanggal.</span>
+    <div class="date-hint">
+      <span data-i18n="date_hint">Filter diterapkan ke semua hasil. Kosongkan untuk ambil semua tanggal.</span>
     </div>
   </div>
 
@@ -191,10 +191,10 @@
       <span class="badge" id="resultCount">0</span>
     </div>
     <div class="res-ctrls">
-      <input class="input-sm" id="filterSearch" style="width:140px" data-input="filterResults" placeholder="Cari..." data-i18n-ph="search_ph">
+      <input class="input-sm" id="filterSearch" data-input="filterResults" placeholder="Cari..." data-i18n-ph="search_ph">
       <button class="btn-dl" id="citeFmtBtn" data-click="toggleCiteFormat" title="Format sitasi" style="font-size:.78rem;padding:6px 9px">APA 7</button>
       <div class="dl-grp" style="align-items:center">
-        <select id="dlPlatform" class="input-sm" style="width:auto;padding:6px 8px">
+        <select id="dlPlatform" class="input-sm" style="padding:6px 8px">
           <option value="">Semua platform</option>
         </select>
         <select id="dlFormat" class="input-sm" style="width:auto;padding:6px 8px">

@@ -15,15 +15,12 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .login-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
 .login-logo-icon{
   width:44px;height:44px;border-radius:12px;
-  background:linear-gradient(135deg,#0f766e,#0d9488);
+  background:var(--accent);
   display:flex;align-items:center;justify-content:center;
-  font-size:1.3rem;color:#fff;box-shadow:0 4px 16px rgba(15,118,110,.4);
+  font-size:1.3rem;color:#fff;
 }
 .login-logo-text{font-size:1.3rem;font-weight:800;color:var(--accent)}
-[data-theme="dark"] .login-logo-text{
-  background:linear-gradient(135deg,#fff 0%,#2dd4bf 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-}
+[data-theme="dark"] .login-logo-text{color:#5eead4}
 
 .login-sub{text-align:center;font-size:.83rem;color:var(--t3);margin-bottom:32px}
 [data-theme="dark"] .login-sub{color:var(--t2)}
@@ -59,14 +56,13 @@ body{display:flex;flex-direction:column;min-height:100vh}
 
 .btn-submit{
   width:100%;padding:12px;
-  background:linear-gradient(135deg,#0f766e,#0d9488);
+  background:var(--accent);
   color:#fff;border:none;border-radius:10px;
   font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;
   display:flex;align-items:center;justify-content:center;gap:8px;
-  transition:all .2s;box-shadow:0 4px 16px rgba(15,118,110,.35);
+  transition:all .2s;
 }
-.btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(15,118,110,.45)}
-.btn-submit:active{transform:translateY(0)}
+.btn-submit:hover{background:var(--accent2)}
 
 .login-footer{text-align:center;margin-top:24px;font-size:.77rem;color:var(--t3)}
 .login-footer a{color:var(--accent);text-decoration:none;transition:opacity .2s}
@@ -77,3 +73,12 @@ body{display:flex;flex-direction:column;min-height:100vh}
 
 /* replaces inline onmouseover/onmouseout opacity */
 [data-hover-dim]:hover { opacity: .7; }
+
+.btn-submit{min-height:46px}
+.eye-btn{width:40px;height:40px;right:2px;justify-content:center}
+@media(max-width:480px){
+  .login-wrap{padding:24px 16px;align-items:flex-start}
+  .login-card{padding:28px 20px;border-radius:16px}
+  .login-input{font-size:16px}
+}
+[data-theme="dark"] .login-footer a{color:#5eead4}

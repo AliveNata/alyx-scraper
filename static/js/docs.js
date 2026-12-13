@@ -10,12 +10,19 @@ document.documentElement.setAttribute('data-lang', currentLang);
 // Sidebar active highlight on scroll
 (function(){
   const sections = document.querySelectorAll('.doc-section');
-  const links = document.querySelectorAll('.sidebar a[href^="#"]');
+  const links = document.querySelectorAll('.sidebar a[href^="#"], .docs-mnav a[href^="#"]');
+  const mnav = document.querySelector('.docs-mnav');
+  let last = '';
   window.addEventListener('scroll', () => {
     let cur = '';
-    sections.forEach(s => { if(window.scrollY >= s.offsetTop - 100) cur = s.id });
+    sections.forEach(s => { if(window.scrollY >= s.offsetTop - 140) cur = s.id });
+    if (cur === last) return;
+    last = cur;
     links.forEach(a => { a.classList.toggle('active', a.getAttribute('href') === '#' + cur) });
-  });
+    // keep the current section's chip visible in the mobile strip
+    const chip = mnav && mnav.querySelector('a.active');
+    if (chip && mnav.offsetParent) mnav.scrollTo({ left: chip.offsetLeft - 12, behavior: 'smooth' });
+  }, { passive: true });
 })();
 
 // Feedback form (moved from an inline <script> for the CSP).
