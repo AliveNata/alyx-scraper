@@ -1263,7 +1263,7 @@ class ThreadsScraper(BaseScraper):
         return results
 
 
-# Twitter/X via TwitterAPI.io (zero-cookie, managed service).
+# Twitter/X: BLIPBIRD_API_KEY opts into paid search and bypasses the legacy key.
 # API key stored in config.json under api_keys.twitter_api_io,
 # or env var TWITTER_API_IO_KEY.
 # ─────────────────────────────────────────────────────────────
@@ -1273,7 +1273,8 @@ class TwitterScraper(BaseScraper):
     def scrape(self, keyword, location='', max_results=20):
         if not keyword:
             return []
-        key = (
+        blipbird_key = os.environ.get('BLIPBIRD_API_KEY', '').strip()
+        key = blipbird_key or (
             _load_scraper_config().get('api_keys', {}).get('twitter_api_io', '').strip()
             or os.environ.get('TWITTER_API_IO_KEY', '')
         )
@@ -1289,11 +1290,13 @@ class TwitterScraper(BaseScraper):
             params = {
                 'query': query,
                 'queryType': 'Latest',
-                'count': min(max_results, 20),
             }
+            if not blipbird_key:
+                params['count'] = min(max_results, 20)
             resp = self.session.get(
-                self._API,
+                'https://api.blipbird.com/twitter/tweet/advanced_search' if blipbird_key else self._API,
                 params=params,
+                allow_redirects=False,
                 headers={'X-API-Key': key},
                 timeout=20,
             )
@@ -1301,7 +1304,11 @@ class TwitterScraper(BaseScraper):
                 self.update_status('[Twitter] API key tidak valid')
                 return []
             resp.raise_for_status()
-            tweets = resp.json().get('tweets', [])
+            payload = resp.json()
+            if not isinstance(payload, dict) or payload.get('status') == 'error' or not isinstance(payload.get('tweets'), list):
+                self.update_status('[Twitter] Respons pencarian tidak valid')
+                return []
+            tweets = payload['tweets']
             for t in tweets:
                 author = t.get('author', {})
                 username = author.get('userName', '') or author.get('name', '')
